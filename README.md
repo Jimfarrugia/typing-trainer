@@ -7,9 +7,12 @@ npm install
 npm run dev      # http://localhost:5173
 npm test         # engine, generator and keymap checks
 npm run build && npm run preview   # production build, still saving to data/
+npm run serve    # build, then serve on your network at http://<this machine's IP>:4173
 ```
 
 The app has to be served by Vite (`dev` or `preview`): the server is what reads and writes `data/`. Opening `dist/index.html` directly won't work.
+
+`npm run serve` has no login: anyone on the same network can open the app and change your data, so only use it on a network you trust. Open it by IP address; hostnames like `mypc.local` are blocked unless added to `server.allowedHosts` in `vite.config.ts`.
 
 ## Modes
 
