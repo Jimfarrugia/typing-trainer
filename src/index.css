@@ -578,6 +578,29 @@ footer {
   color: var(--pink);
 }
 
+.result-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  font-size: 1.05rem;
+  color: var(--text-2);
+  background: var(--bg-deep);
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.result-text .miss {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.result-text .miss.sp {
+  background: color-mix(in srgb, var(--error) 40%, transparent);
+  border-radius: 3px;
+}
+
 .results-top {
   display: grid;
   grid-template-columns: 150px 1fr;

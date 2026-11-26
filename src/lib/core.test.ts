@@ -32,6 +32,8 @@ suite('engine', () => {
     expect(r.errors).toBe(1)
     expect(r.acc).toBe(75)
     expect(r.correct).toBe(3)
+    expect(r.text).toBe('a(b)')
+    expect(r.strokes.filter((k) => !k.ok).map((k) => k.pos)).toEqual([2])
   })
   it('fills indentation after Enter and removes it with the newline', () => {
     let s = typeAll('{\n  x\n}', '{\n')

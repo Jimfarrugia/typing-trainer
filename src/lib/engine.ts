@@ -8,6 +8,7 @@ export interface Entry {
 
 export interface Stroke {
   t: number
+  pos: number // index in the target text
   expected: string
   typed: string
   ok: boolean
@@ -29,7 +30,7 @@ export function typeChar(s: TestState, ch: string, t: number, stopOnError = fals
   const pos = s.entries.length
   const expected = s.target[pos]
   const ok = ch === expected
-  const strokes = [...s.strokes, { t, expected, typed: ch, ok }]
+  const strokes = [...s.strokes, { t, pos, expected, typed: ch, ok }]
   if (!ok && stopOnError) return { ...s, strokes }
   const entries = [...s.entries, { ch, ok }]
   if (expected === '\n') {
@@ -54,6 +55,7 @@ export function backspace(s: TestState, word = false): TestState {
 }
 
 export interface Result {
+  text: string
   ms: number
   wpm: number
   raw: number
@@ -97,6 +99,7 @@ export function summarize(s: TestState): Result {
     perSecond.push({ wpm: okSoFar / 5 / (Math.min(sec * 1000, ms) / 60000), raw: (raw * 60) / 5, errors: errs })
   }
   return {
+    text: s.target,
     ms,
     wpm: correct / 5 / min,
     raw: strokes.length / 5 / min,

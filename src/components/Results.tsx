@@ -74,6 +74,7 @@ export function Results({ result: r, title, primary, secondary, banner }: Props)
         <Stat label="keystrokes" value={`${r.strokes.length - r.errors}/${r.errors}`} hint="correct/wrong" />
         <Stat label="time" value={`${secs < 60 ? Math.round(secs) + 's' : `${Math.floor(secs / 60)}m ${Math.round(secs % 60)}s`}`} />
       </div>
+      <TypedText text={r.text} strokes={r.strokes} />
       {missedList.length > 0 && (
         <div className="missed">
           <div className="label">missed keys</div>
@@ -97,6 +98,35 @@ export function Results({ result: r, title, primary, secondary, banner }: Props)
           </button>
         )}
       </div>
+    </div>
+  )
+}
+
+/** The exercise text with every position that got a wrong keystroke (even if fixed later) in red. */
+function TypedText({ text, strokes }: { text: string; strokes: Result['strokes'] }) {
+  const wrong = new Map<number, string[]>()
+  for (const k of strokes) if (!k.ok) wrong.set(k.pos, [...(wrong.get(k.pos) ?? []), k.typed])
+  return (
+    <div className="result-text" aria-label="exercise text, mistyped characters in red">
+      {[...text].map((ch, i) => {
+        const typed = wrong.get(i)
+        if (!typed) return ch === '\n' ? '\n' : <span key={i}>{ch}</span>
+        const title = `${show(ch)}: typed ${typed.map(show).join(' ')}`
+        if (ch === '\n')
+          return (
+            <span key={i}>
+              <span className="miss" title={title}>
+                ↵
+              </span>
+              {'\n'}
+            </span>
+          )
+        return (
+          <span key={i} className={`miss${ch === ' ' ? ' sp' : ''}`} title={title}>
+            {ch}
+          </span>
+        )
+      })}
     </div>
   )
 }
