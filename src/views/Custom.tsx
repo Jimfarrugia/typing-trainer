@@ -114,6 +114,7 @@ export function Custom({ settings, setData }: Props) {
       <TypingTest
         key={`${page}-${seed}`}
         text={pages[page]}
+        mode="custom"
         settings={settings}
         onComplete={(r) => {
           setData((d) => record(d, 'custom', `custom · page ${page + 1}`, r))
@@ -121,7 +122,7 @@ export function Custom({ settings, setData }: Props) {
           setResult({ r, page })
         }}
         onRestart={() => goto(page)}
-        below={(next) => settings.showKeyboard && <Keyboard next={settings.keyHints ? next : undefined} />}
+        below={(next) => settings.showKeyboard.custom && <Keyboard next={settings.keyHints ? next : undefined} />}
       />
     </>
   )

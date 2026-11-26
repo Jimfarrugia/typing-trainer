@@ -104,6 +104,7 @@ export function Hone({ settings, setSettings, data, setData }: Props) {
       <TypingTest
         key={seed}
         text={lesson.text}
+        mode="hone"
         settings={settings}
         onComplete={(r) => {
           setData((d) => record(d, 'hone', `hone · ${lesson.focus}`, r))
@@ -111,7 +112,7 @@ export function Hone({ settings, setSettings, data, setData }: Props) {
         }}
         onRestart={() => next()}
         below={(ch) =>
-          settings.showKeyboard && <Keyboard next={settings.keyHints ? ch : undefined} heat={settings.heatmap ? heat : undefined} />
+          settings.showKeyboard.hone && <Keyboard next={settings.keyHints ? ch : undefined} heat={settings.heatmap ? heat : undefined} />
         }
       />
     </>

@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { IDLE_MS, activeTimes, backspace, newTest, summarize, typeChar, type Result } from '../lib/engine'
-import type { Settings } from '../lib/store'
+import type { Mode, Settings } from '../lib/store'
 
 interface Props {
   text: string
+  mode: Mode
   settings: Settings
   onComplete: (r: Result) => void
   onRestart: () => void
@@ -15,7 +16,7 @@ interface Props {
 
 const isTyping = (t: EventTarget | null) => (t as HTMLElement | null)?.closest?.('input, textarea, select, dialog, .modal')
 
-export function TypingTest({ text, settings, onComplete, onRestart, lines = 3, code = false, below, header }: Props) {
+export function TypingTest({ text, mode, settings, onComplete, onRestart, lines = 3, code = false, below, header }: Props) {
   const [s, setS] = useState(() => newTest(text))
   const inner = useRef<HTMLDivElement>(null)
   const [caret, setCaret] = useState({ x: 0, y: 0, h: 0, scroll: 0 })
@@ -26,6 +27,7 @@ export function TypingTest({ text, settings, onComplete, onRestart, lines = 3, c
     restartRef.current = onRestart
   })
 
+  const stopOnError = settings.stopOnError[mode]
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e.target)) return
@@ -45,11 +47,11 @@ export function TypingTest({ text, settings, onComplete, onRestart, lines = 3, c
       e.preventDefault() // also stops Firefox quick-find on ' and /
       ;(document.activeElement as HTMLElement | null)?.blur?.()
       const t = performance.now()
-      setS((p) => typeChar(p, ch, t, settings.stopOnError))
+      setS((p) => typeChar(p, ch, t, stopOnError))
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [settings.stopOnError])
+  }, [stopOnError])
 
   useEffect(() => {
     if (s.done) completeRef.current(summarize(s))
@@ -83,7 +85,7 @@ export function TypingTest({ text, settings, onComplete, onRestart, lines = 3, c
     <div className="test">
       <div className="live">
         {header}
-        {settings.liveStats && s.strokes.length > 0 && (
+        {settings.liveStats[mode] && s.strokes.length > 0 && (
           <span className="live-stats">
             <span>{Math.round((100 * pos) / text.length)}%</span>
             <span>{Math.round(live.wpm)} wpm</span>

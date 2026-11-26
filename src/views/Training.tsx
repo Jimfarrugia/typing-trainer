@@ -119,12 +119,13 @@ export function Training({ settings, data, setData, pos, setPos }: Props) {
           <TypingTest
             key={`${level.id}-${partIdx}-${seed}`}
             text={text}
+            mode="training"
             settings={settings}
             code={part === 'code'}
             lines={part === 'code' ? 7 : 3}
             onComplete={onComplete}
             onRestart={() => go(level.id, partIdx)}
-            below={(next) => settings.showKeyboard && <Keyboard next={settings.keyHints ? next : undefined} />}
+            below={(next) => settings.showKeyboard.training && <Keyboard next={settings.keyHints ? next : undefined} />}
           />
         </>
       )}

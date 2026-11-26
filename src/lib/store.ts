@@ -3,6 +3,12 @@ import { TRACKED } from '../data/keymap'
 import { charSamples, type Result } from './engine'
 
 export type Mode = 'training' | 'hone' | 'react' | 'bash' | 'custom'
+export const MODES: Mode[] = ['training', 'hone', 'react', 'bash', 'custom']
+
+export type PerMode = Record<Mode, boolean>
+const allModes = (v: boolean): PerMode => Object.fromEntries(MODES.map((m) => [m, v])) as PerMode
+/** Settings that can differ per mode. */
+export const PER_MODE = ['stopOnError', 'showKeyboard', 'liveStats'] as const
 
 export interface Session {
   t: number
@@ -30,29 +36,29 @@ export interface Data {
 }
 
 export interface Settings {
-  stopOnError: boolean
+  stopOnError: PerMode
   passAccuracy: number
   unlockAll: boolean
-  showKeyboard: boolean
+  showKeyboard: PerMode
   keyHints: boolean
   heatmap: boolean
   honeLength: number
   targetWpm: number
   fontSize: number
-  liveStats: boolean
+  liveStats: PerMode
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  stopOnError: false,
+  stopOnError: allModes(false),
   passAccuracy: 95,
   unlockAll: false,
-  showKeyboard: true,
+  showKeyboard: allModes(true),
   keyHints: true,
   heatmap: true,
   honeLength: 200,
   targetWpm: 30,
   fontSize: 1.75,
-  liveStats: true,
+  liveStats: allModes(true),
 }
 
 export const EMPTY_DATA: Data = { sessions: [], chars: {}, progress: {} }
@@ -68,6 +74,17 @@ export async function hydrate() {
   const res = await fetch('/api/store')
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `store returned ${res.status}`)
   Object.assign(cache, await res.json())
+  migrateLegacy()
+  // Older settings files stored these as one value for every mode.
+  const settings = cache.settings as Record<string, unknown> | undefined
+  for (const k of PER_MODE) {
+    const v = settings?.[k]
+    if (typeof v === 'boolean') settings![k] = allModes(v)
+    else if (v && typeof v === 'object') settings![k] = { ...DEFAULT_SETTINGS[k], ...v }
+  }
+}
+
+function migrateLegacy() {
   // One-time move from the browser storage used by earlier versions.
   for (const [key, legacy] of [['stats', 'data'], ['settings', 'settings'], ['ui', 'ui'], ['custom', 'custom']]) {
     if (cache[key] !== undefined) continue

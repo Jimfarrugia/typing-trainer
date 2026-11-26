@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { DEFAULT_SETTINGS, type Data, type Settings } from '../lib/store'
+import { DEFAULT_SETTINGS, MODES, PER_MODE, type Data, type Settings } from '../lib/store'
 
 interface Props {
   settings: Settings
@@ -13,30 +13,34 @@ export function SettingsDialog({ settings, setSettings, setData, onClose }: Prop
   useEffect(() => ref.current?.showModal(), [])
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings((s) => ({ ...s, [k]: v }))
 
-  const toggle = (k: 'stopOnError' | 'unlockAll' | 'showKeyboard' | 'keyHints' | 'heatmap' | 'liveStats', on: string, off: string) => (
+  const toggle = (k: 'unlockAll' | 'keyHints' | 'heatmap', on: string, off: string) => (
     <Choice options={[[off, false], [on, true]]} value={settings[k]} onChange={(v) => set(k, v)} />
   )
 
   return (
     <dialog ref={ref} className="settings" onClose={onClose} onClick={(e) => e.target === ref.current && ref.current?.close()}>
       <h2>settings</h2>
-      <Row label="on error" hint="Monkeytype style lets you type past mistakes and backspace them. Stop on error waits for the right key.">
-        {toggle('stopOnError', 'stop', 'keep typing')}
-      </Row>
+      <div className="mode-grid">
+        <span />
+        {MODES.map((m) => (
+          <span key={m} className="mode-head">
+            {m}
+          </span>
+        ))}
+        {PER_MODE.map((k) => (
+          <PerModeRow key={k} k={k} settings={settings} setSettings={setSettings} />
+        ))}
+      </div>
       <Row label="pass accuracy" hint="Accuracy needed to pass a training part and unlock the next level.">
         <Choice options={[90, 95, 98, 100].map((n) => [`${n}%`, n])} value={settings.passAccuracy} onChange={(v) => set('passAccuracy', v)} />
       </Row>
       <Row label="unlock all levels">{toggle('unlockAll', 'on', 'off')}</Row>
-      <Row label="keyboard" hint="Show the split keyboard under the text.">
-        {toggle('showKeyboard', 'show', 'hide')}
-      </Row>
       <Row label="next key hint" hint="Highlight the next key and the layer key to hold. Turn off to test your recall.">
         {toggle('keyHints', 'on', 'off')}
       </Row>
       <Row label="hone heatmap" hint="Colour the keyboard by your recent accuracy in Hone mode.">
         {toggle('heatmap', 'on', 'off')}
       </Row>
-      <Row label="live stats">{toggle('liveStats', 'show', 'hide')}</Row>
       <Row label="hone target speed" hint="Keys slower than this count as weak in Hone mode.">
         <Choice options={[20, 30, 40, 50, 60].map((n) => [`${n} wpm`, n])} value={settings.targetWpm} onChange={(v) => set('targetWpm', v)} />
       </Row>
@@ -68,6 +72,42 @@ export function SettingsDialog({ settings, setSettings, setData, onClose }: Prop
         </button>
       </div>
     </dialog>
+  )
+}
+
+const PER_MODE_INFO: Record<(typeof PER_MODE)[number], { label: string; hint: string; on: string; off: string }> = {
+  stopOnError: {
+    label: 'on error',
+    hint: 'keep: type past mistakes and backspace them (monkeytype). stop: wait for the right key.',
+    on: 'stop',
+    off: 'keep',
+  },
+  showKeyboard: { label: 'keyboard', hint: 'The split keyboard under the text.', on: 'show', off: 'hide' },
+  liveStats: { label: 'live stats', hint: 'Progress, WPM and accuracy above the text.', on: 'show', off: 'hide' },
+}
+
+function PerModeRow({ k, settings, setSettings }: { k: (typeof PER_MODE)[number] } & Pick<Props, 'settings' | 'setSettings'>) {
+  const info = PER_MODE_INFO[k]
+  return (
+    <>
+      <div>
+        <div className="setting-label">{info.label}</div>
+        <div className="setting-hint">{info.hint}</div>
+      </div>
+      {MODES.map((m) => {
+        const v = settings[k][m]
+        return (
+          <button
+            key={m}
+            className={`text-btn mode-cell ${v ? 'on' : ''}`}
+            aria-label={`${info.label} in ${m}: ${v ? info.on : info.off}`}
+            onClick={() => setSettings((s) => ({ ...s, [k]: { ...s[k], [m]: !v } }))}
+          >
+            {v ? info.on : info.off}
+          </button>
+        )
+      })}
+    </>
   )
 }
 

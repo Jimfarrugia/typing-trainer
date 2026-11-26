@@ -64,6 +64,7 @@ export function Snippets({ kind, settings, setData }: Props) {
       <TypingTest
         key={`${kind}-${idx}-${seed}`}
         text={snippet.code}
+        mode={kind}
         settings={settings}
         code
         lines={Math.min(lineCount, 12)}
@@ -72,7 +73,7 @@ export function Snippets({ kind, settings, setData }: Props) {
           setResult(r)
         }}
         onRestart={() => goto(idx)}
-        below={(next) => settings.showKeyboard && <Keyboard next={settings.keyHints ? next : undefined} />}
+        below={(next) => settings.showKeyboard[kind] && <Keyboard next={settings.keyHints ? next : undefined} />}
       />
     </>
   )
