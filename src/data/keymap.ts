@@ -109,8 +109,6 @@ export const SYM_CHARS = [...'()[]-={}<>`\\~|$&#*%^!@_+']
 export const BASE_PUNCT = [...';:\'",./?']
 export const TRACKED = [...SYM_CHARS, ...BASE_PUNCT]
 
-export const isSym = (ch: string) => charInfo(ch)?.layer === 'sym'
-
 /** Keys to press for a character, e.g. "hold ' + F". */
 export function describe(ch: string): string {
   const info = charInfo(ch)

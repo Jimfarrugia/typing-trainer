@@ -74,9 +74,10 @@ const TEMPLATES = [
   '¤--', '¤ % ¤', '¤ ^ ¤', '~/¤/¤', '[[ $¤ ]]', '¤ |= ¤', '¤ &= ¤', '<¤>¤</¤>', '`${¤}`',
 ]
 
-const symbolsOf = (s: string) => [...s].filter((c) => !/[\w\s¤]/.test(c))
+// Not \w: that would let _ through before its level teaches it.
+const symbolsOf = (s: string) => [...s].filter((c) => !/[a-zA-Z0-9\s¤]/.test(c))
 
-export const fits = (s: string, allowed: Set<string>) => symbolsOf(s).every((c) => allowed.has(c))
+const fits = (s: string, allowed: Set<string>) => symbolsOf(s).every((c) => allowed.has(c))
 const hasAny = (s: string, keys: string[]) => keys.some((k) => s.includes(k))
 
 const fill = (t: string, rand: Rand) => t.replace(/¤/g, () => pick(WORDS, rand))

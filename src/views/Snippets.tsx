@@ -44,7 +44,11 @@ export function Snippets({ kind, settings, setData }: Props) {
           <button className="text-btn" onClick={() => goto(idx - 1)} title="previous snippet">
             ‹
           </button>
-          <select className="snippet-select" value={idx % list.length} onChange={(e) => goto(Number(e.target.value))}>
+          <select className="snippet-select" value={idx % list.length} onChange={(e) => {
+              goto(Number(e.target.value))
+              e.target.blur() // a focused select would swallow the typing (and its type-ahead could switch snippets)
+            }}
+          >
             {list.map((s, i) => (
               <option key={s.title} value={i}>
                 {s.title}

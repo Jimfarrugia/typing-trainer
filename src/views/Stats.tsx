@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { TRACKED, describe, show } from '../data/keymap'
 import { LEVELS } from '../data/levels'
-import { heatColor, levelDone, isValidData, summarizeChar, weakness, type Data, type Mode, type Settings } from '../lib/store'
+import { MODES, heatColor, levelDone, isValidData, summarizeChar, weakness, type Data, type Mode, type Settings } from '../lib/store'
 import { LineChart } from '../components/LineChart'
 import { Keyboard } from '../components/Keyboard'
 
@@ -11,7 +11,7 @@ interface Props {
   setData: (f: (d: Data) => Data) => void
 }
 
-const MODES: (Mode | 'all')[] = ['all', 'training', 'hone', 'react', 'bash', 'custom']
+const FILTERS: (Mode | 'all')[] = ['all', ...MODES]
 const RANGES = [
   ['last 25', 25],
   ['last 100', 100],
@@ -65,7 +65,7 @@ export function Stats({ settings, data, setData }: Props) {
     <div className="stats">
       <div className="config-bar">
         <div className="group">
-          {MODES.map((m) => (
+          {FILTERS.map((m) => (
             <button key={m} className={`text-btn ${mode === m ? 'active' : ''}`} onClick={() => setMode(m)}>
               {m}
             </button>

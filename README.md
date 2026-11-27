@@ -54,6 +54,6 @@ Everything is saved as JSON in `data/`:
 | `custom.json` | Your custom text and current page |
 | `ui.json` | Last mode, level and part |
 
-Each change is written straight away (to a temp file, then renamed). If a save fails, a red banner appears and the app retries every 5 seconds. If a file can't be read, the app shows an error instead of starting, so it never overwrites your data with defaults. Settings has buttons to reset level progress and statistics separately.
+Each change is written straight away (to a temp file, then renamed). If a save fails, a red banner appears and the app retries every 5 seconds. If a file can't be read, the app shows an error instead of starting, so it never overwrites your data with defaults. If another tab or device saved a file after this one loaded it, the save is refused and a banner asks you to reload, so one window never erases another's tests. Settings has buttons to reset level progress and statistics separately.
 
-`SYMTYPE_DATA_DIR=/some/folder npm run dev` points the server at a different folder (handy for testing). Data from older versions kept in browser localStorage is moved into `data/` the first time the app loads.
+`SYMTYPE_DATA_DIR=/some/folder npm run dev` points the server at a different folder (handy for testing).

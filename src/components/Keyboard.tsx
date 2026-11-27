@@ -5,14 +5,13 @@ interface Props {
   next?: string // character to hint
   heat?: Record<string, number | null> // accuracy per char
   layer?: Layer // fixed layer; default follows the next character
-  caption?: boolean
 }
 
 // Column stagger (in key units) read off the silakka54 drawing.
 const STAGGER: Record<Hand, number[]> = { L: [0.25, 0.25, 0.12, 0, 0.12, 0.25], R: [0.25, 0.12, 0, 0.12, 0.25, 0.25] }
 const GAP = 1.2 // key units between halves
 
-export function Keyboard({ next, heat, layer, caption = true }: Props) {
+export function Keyboard({ next, heat, layer }: Props) {
   const info = next ? charInfo(next) : undefined
   const shown: Layer = layer ?? (info ? info.layer : 'sym')
   const rows = shown === 'sym' ? SYM : BASE
@@ -67,12 +66,10 @@ export function Keyboard({ next, heat, layer, caption = true }: Props) {
       <div className="keyboard" aria-hidden>
         {keys}
       </div>
-      {caption && (
-        <div className="kb-caption">
-          {shown === 'sym' ? 'symbols layer' : 'base layer'}
-          {info && next && next !== ' ' && next !== '\n' && <> · <b>{next}</b> = {describe(next)}</>}
-        </div>
-      )}
+      <div className="kb-caption">
+        {shown === 'sym' ? 'symbols layer' : 'base layer'}
+        {info && next && next !== ' ' && next !== '\n' && <> · <b>{next}</b> = {describe(next)}</>}
+      </div>
     </div>
   )
 }

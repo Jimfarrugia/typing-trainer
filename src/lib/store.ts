@@ -68,32 +68,22 @@ const MAX_SESSIONS = 5000 // shortcut: oldest sessions are dropped past this; mo
 
 // Persistent state lives in data/<key>.json in the project, served by store-plugin.ts.
 const cache: Record<string, unknown> = {}
+// Version of each file as last read or written by this window ('' = no file yet); the server refuses stale writes.
+const versions: Record<string, string> = {}
 
 /** Load every store file before the app renders. Throws if the store can't be read, so nothing gets overwritten. */
 export async function hydrate() {
   const res = await fetch('/api/store')
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `store returned ${res.status}`)
-  Object.assign(cache, await res.json())
-  migrateLegacy()
+  const body = await res.json()
+  Object.assign(cache, body.data)
+  Object.assign(versions, body.versions)
   // Older settings files stored these as one value for every mode.
   const settings = cache.settings as Record<string, unknown> | undefined
   for (const k of PER_MODE) {
     const v = settings?.[k]
     if (typeof v === 'boolean') settings![k] = allModes(v)
     else if (v && typeof v === 'object') settings![k] = { ...DEFAULT_SETTINGS[k], ...v }
-  }
-}
-
-function migrateLegacy() {
-  // One-time move from the browser storage used by earlier versions.
-  for (const [key, legacy] of [['stats', 'data'], ['settings', 'settings'], ['ui', 'ui'], ['custom', 'custom']]) {
-    if (cache[key] !== undefined) continue
-    try {
-      const raw = localStorage.getItem(`symtype.${legacy}`)
-      if (raw) save(key, (cache[key] = JSON.parse(raw)))
-    } catch {
-      // unreadable legacy value: start fresh
-    }
   }
 }
 
@@ -105,6 +95,8 @@ export function load<T>(key: string, fallback: T): T {
 // Writes per key run one at a time and always send the newest value; failures retry every 5 s.
 const pending: Record<string, string> = {}
 const queue: Record<string, Promise<void>> = {}
+const retry: Record<string, ReturnType<typeof setTimeout>> = {}
+let conflict = false // another window wrote first: this one must reload, so the banner stays
 
 export function save(key: string, value: unknown) {
   cache[key] = value // so a view that remounts loads the latest value, not the one from page load
@@ -120,13 +112,27 @@ async function flush(key: string) {
   const body = pending[key]
   if (body === undefined) return
   try {
-    const res = await fetch(`/api/store/${key}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body })
+    const res = await fetch(`/api/store/${key}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Base-Version': versions[key] ?? '' },
+      body,
+    })
+    if (res.status === 409) {
+      conflict = true
+      if (pending[key] === body) delete pending[key] // retrying can't succeed, and a reload must not be blocked
+      setSaveError(`data/${key}.json was changed in another window or device. Reload this page; changes made here since are not saved.`)
+      return
+    }
     if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `HTTP ${res.status}`)
+    versions[key] = (await res.json()).version
     if (pending[key] === body) delete pending[key]
-    if (!Object.keys(pending).length) setSaveError(null)
+    if (!conflict && !Object.keys(pending).length) setSaveError(null)
   } catch (e) {
-    setSaveError(`Couldn't save data/${key}.json (${(e as Error).message}). Retrying…`)
-    setTimeout(() => enqueue(key), 5000)
+    if (!conflict) setSaveError(`Couldn't save data/${key}.json (${(e as Error).message}). Retrying…`)
+    retry[key] ??= setTimeout(() => {
+      delete retry[key]
+      enqueue(key)
+    }, 5000)
   }
 }
 
@@ -239,5 +245,13 @@ export const levelDone = (data: Data, l: { id: number; parts: unknown[] }, targe
 
 export function isValidData(x: unknown): x is Data {
   const d = x as Data
-  return !!d && Array.isArray(d.sessions) && typeof d.chars === 'object' && typeof d.progress === 'object'
+  const isObj = (v: unknown) => !!v && typeof v === 'object'
+  return (
+    isObj(d) &&
+    Array.isArray(d.sessions) &&
+    isObj(d.progress) &&
+    isObj(d.chars) &&
+    // summarizeChar reads these on every render; a bad entry would crash the app on each load once saved.
+    Object.values(d.chars).every((c) => isObj(c) && Array.isArray(c.recent) && isObj(c.confusions))
+  )
 }

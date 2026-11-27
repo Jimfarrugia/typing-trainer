@@ -80,7 +80,7 @@ suite('generators', () => {
       for (const part of level.parts) {
         const text = levelText(level, part, rng(level.id))
         expect(text.length, `${level.id} ${part}`).toBeGreaterThan(40)
-        const bad = [...text].filter((c) => !/[\w\s]/.test(c) && !allowed.has(c))
+        const bad = [...text].filter((c) => !/[a-zA-Z0-9\s]/.test(c) && !allowed.has(c))
         expect(bad, `level ${level.id} ${part}: ${text}`).toEqual([])
       }
     }

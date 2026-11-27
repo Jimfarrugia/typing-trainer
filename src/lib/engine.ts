@@ -21,7 +21,10 @@ export interface TestState {
   done: boolean
 }
 
-export const newTest = (target: string): TestState => ({ target, entries: [], strokes: [], done: false })
+/** True when a key event belongs to a form field or dialog, not the test. */
+export const isTyping = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('input, textarea, select, dialog, .modal')
+
+export const newTest =(target: string): TestState => ({ target, entries: [], strokes: [], done: false })
 
 const isIndent = (c: string | undefined) => c === ' ' || c === '\t'
 

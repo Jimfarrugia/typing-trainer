@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react'
-import { DEFAULT_SETTINGS, EMPTY_DATA, getSaveError, subscribeSaveError, usePersisted, type Settings } from './lib/store'
+import { DEFAULT_SETTINGS, EMPTY_DATA, MODES, getSaveError, subscribeSaveError, usePersisted, type Mode, type Settings } from './lib/store'
 import { Training } from './views/Training'
 import { Hone } from './views/Hone'
 import { Snippets } from './views/Snippets'
@@ -7,14 +7,8 @@ import { Custom } from './views/Custom'
 import { Stats } from './views/Stats'
 import { SettingsDialog } from './components/SettingsDialog'
 
-type View = 'training' | 'hone' | 'react' | 'bash' | 'custom' | 'stats'
-const MODES: { id: View; label: string; icon: string }[] = [
-  { id: 'training', label: 'training', icon: '⌁' },
-  { id: 'hone', label: 'hone', icon: '◎' },
-  { id: 'react', label: 'react', icon: '</>' },
-  { id: 'bash', label: 'bash', icon: '$_' },
-  { id: 'custom', label: 'custom', icon: '¶' },
-]
+type View = Mode | 'stats'
+const ICONS: Record<Mode, string> = { training: '⌁', hone: '◎', react: '</>', bash: '$_', custom: '¶' }
 
 export default function App() {
   const [settings, setSettings] = usePersisted<Settings>('settings', DEFAULT_SETTINGS)
@@ -38,9 +32,9 @@ export default function App() {
         </button>
         <nav className="modes">
           {MODES.map((m) => (
-            <button key={m.id} className={`nav-btn ${view === m.id ? 'active' : ''}`} onClick={() => setView(m.id)}>
-              <span className="nav-icon">{m.icon}</span>
-              {m.label}
+            <button key={m} className={`nav-btn ${view === m ? 'active' : ''}`} onClick={() => setView(m)}>
+              <span className="nav-icon">{ICONS[m]}</span>
+              {m}
             </button>
           ))}
         </nav>

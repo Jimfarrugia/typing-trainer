@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import type { Result } from '../lib/engine'
+import { isTyping, type Result } from '../lib/engine'
 import { describe, show } from '../data/keymap'
 import { LineChart } from './LineChart'
 
@@ -19,7 +19,7 @@ interface Props {
 export function Results({ result: r, title, primary, secondary, banner }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest?.('input, textarea, select, dialog, .modal')) return
+      if (isTyping(e.target)) return
       if (e.key === 'Enter') {
         e.preventDefault()
         primary.run()

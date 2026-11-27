@@ -1,6 +1,9 @@
 // Dev/preview-server endpoints that keep symtype's data as JSON files in ./data.
-//   GET /api/store        -> { stats?, settings?, ui?, custom? } (missing files are left out)
-//   PUT /api/store/<key>  -> writes data/<key>.json
+//   GET /api/store        -> { data: { stats?, settings?, ui?, custom? }, versions } (missing files are left out of data)
+//   PUT /api/store/<key>  -> writes data/<key>.json, returns { version }
+// Every PUT must send X-Base-Version: the version it last saw ('' for a missing file).
+// A different version means another tab or device wrote first, so the PUT gets 409 instead of overwriting it.
+import { createHash } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
@@ -10,6 +13,26 @@ import type { Plugin } from 'vite'
 export const DATA_DIR = process.env.SYMTYPE_DATA_DIR ?? join(import.meta.dirname, 'data')
 const KEYS = ['stats', 'settings', 'ui', 'custom']
 const MAX_BYTES = 20 * 1024 * 1024
+
+const versionOf = (text: string) => createHash('sha1').update(text).digest('hex')
+
+/** File text, or null if it doesn't exist. Any other read error is thrown. */
+async function readText(key: string): Promise<string | null> {
+  try {
+    return await readFile(join(DATA_DIR, `${key}.json`), 'utf8')
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw new Error(`data/${key}.json: ${(e as Error).message}`)
+  }
+}
+
+// One write per key at a time, so the version check and the write can't interleave.
+const queue: Record<string, Promise<unknown>> = {}
+function serial<T>(key: string, f: () => Promise<T>): Promise<T> {
+  const p = (queue[key] ?? Promise.resolve()).then(f)
+  queue[key] = p.catch(() => {})
+  return p
+}
 
 function readBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -34,22 +57,26 @@ function send(res: ServerResponse, status: number, body?: unknown) {
   res.end(JSON.stringify(body))
 }
 
-async function handle(req: IncomingMessage, res: ServerResponse, next: () => void) {
+export async function handle(req: IncomingMessage, res: ServerResponse, next: () => void) {
   const m = req.url?.match(/^\/api\/store(?:\/(\w+))?\/?$/)
   if (!m) return next()
   const key = m[1]
   try {
     if (req.method === 'GET' && !key) {
-      const out: Record<string, unknown> = {}
+      const data: Record<string, unknown> = {}
+      const versions: Record<string, string> = {}
       for (const k of KEYS) {
+        const text = await readText(k)
+        // A missing file is a fresh start; a corrupt one must stop the app, not be overwritten.
+        if (text === null) continue
         try {
-          out[k] = JSON.parse(await readFile(join(DATA_DIR, `${k}.json`), 'utf8'))
+          data[k] = JSON.parse(text)
         } catch (e) {
-          // A missing file is a fresh start; an unreadable or corrupt one must stop the app, not be overwritten.
-          if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw new Error(`data/${k}.json: ${(e as Error).message}`)
+          throw new Error(`data/${k}.json: ${(e as Error).message}`)
         }
+        versions[k] = versionOf(text)
       }
-      return send(res, 200, out)
+      return send(res, 200, { data, versions })
     }
     if (req.method === 'PUT' && key && KEYS.includes(key)) {
       if (!req.headers['content-type']?.startsWith('application/json')) return send(res, 415, { error: 'expected JSON' })
@@ -59,12 +86,20 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
       } catch (e) {
         return send(res, 400, { error: (e as Error).message })
       }
-      await mkdir(DATA_DIR, { recursive: true })
-      const file = join(DATA_DIR, `${key}.json`)
-      // Write then rename so a crash mid-write never leaves a half-written file.
-      await writeFile(`${file}.tmp`, JSON.stringify(value, null, 2) + '\n')
-      await rename(`${file}.tmp`, file)
-      return send(res, 204)
+      const base = req.headers['x-base-version']
+      const result = await serial(key, async () => {
+        const current = await readText(key)
+        if (base !== (current === null ? '' : versionOf(current))) return null
+        await mkdir(DATA_DIR, { recursive: true })
+        const file = join(DATA_DIR, `${key}.json`)
+        const text = JSON.stringify(value, null, 2) + '\n'
+        // Write then rename so a crash mid-write never leaves a half-written file.
+        await writeFile(`${file}.tmp`, text)
+        await rename(`${file}.tmp`, file)
+        return versionOf(text)
+      })
+      if (result === null) return send(res, 409, { error: 'changed in another window or device' })
+      return send(res, 200, { version: result })
     }
     send(res, 404, { error: 'unknown store route' })
   } catch (e) {

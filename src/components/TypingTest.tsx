@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { IDLE_MS, activeTimes, backspace, newTest, summarize, typeChar, type Result } from '../lib/engine'
+import { IDLE_MS, activeTimes, backspace, isTyping, newTest, summarize, typeChar, type Result } from '../lib/engine'
 import type { Mode, Settings } from '../lib/store'
 
 interface Props {
@@ -14,7 +14,6 @@ interface Props {
   header?: ReactNode
 }
 
-const isTyping = (t: EventTarget | null) => (t as HTMLElement | null)?.closest?.('input, textarea, select, dialog, .modal')
 
 export function TypingTest({ text, mode, settings, onComplete, onRestart, lines = 3, code = false, below, header }: Props) {
   const [s, setS] = useState(() => newTest(text))
