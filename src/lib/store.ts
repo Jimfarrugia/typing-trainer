@@ -107,6 +107,7 @@ const pending: Record<string, string> = {}
 const queue: Record<string, Promise<void>> = {}
 
 export function save(key: string, value: unknown) {
+  cache[key] = value // so a view that remounts loads the latest value, not the one from page load
   pending[key] = JSON.stringify(value)
   enqueue(key)
 }
