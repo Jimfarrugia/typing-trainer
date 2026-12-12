@@ -1,0 +1,32 @@
+# Save as .github/workflows/site.yml. On each push to main it builds the site and publishes the
+# build folder (dist) to the `site` branch, which Mothership serves as committed: publish it from
+# Khala's Host page with branch `site` and a blank folder. Change dist if the build writes elsewhere.
+name: Site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: site
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Publish dist to the site branch
+        working-directory: dist
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --quiet --initial-branch=site
+          git add --all
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com \
+            commit --quiet --message "Site from ${GITHUB_SHA::7}"
+          git push --force --quiet "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" site
