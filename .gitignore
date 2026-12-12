@@ -23,5 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 
-# symtype writes data/*.json atomically via a temp file
-data/*.tmp
+# personal data: the old file store and exported backups
+data/
+symtype-*.json
