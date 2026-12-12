@@ -79,19 +79,23 @@ export const EMPTY_DATA: Data = { sessions: [], chars: {}, progress: {} }
 const RECENT = 100
 const MAX_SESSIONS = 5000 // shortcut: oldest sessions are dropped past this; move to IndexedDB if history matters longer
 
-// Persistent state lives in data/<key>.json in the project, served by store-plugin.ts.
+// Persistent state lives in localStorage as symtype:<key> (JSON), one entry per key.
+const KEYS = ['stats', 'settings', 'ui', 'custom'] as const
+const PREFIX = 'symtype:'
 const cache: Record<string, unknown> = {}
-// Version of each file as last read or written by this window ('' = no file yet); the server refuses stale writes.
-const versions: Record<string, string> = {}
 
-/** Load every store file before the app renders. Throws if the store can't be read, so nothing gets overwritten. */
+/** Load every stored key before the app renders. Throws on unreadable data, so nothing gets overwritten. */
 export async function hydrate() {
-  const res = await fetch('/api/store')
-  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `store returned ${res.status}`)
-  const body = await res.json()
-  Object.assign(cache, body.data)
-  Object.assign(versions, body.versions)
-  // Older settings files stored these as one value for every mode.
+  for (const k of KEYS) {
+    const text = localStorage.getItem(PREFIX + k)
+    if (text === null) continue
+    try {
+      cache[k] = JSON.parse(text)
+    } catch (e) {
+      throw new Error(`stored ${k}: ${(e as Error).message}`)
+    }
+  }
+  // Older settings stored these as one value for every mode.
   const settings = cache.settings as Record<string, unknown> | undefined
   for (const k of PER_MODE) {
     const v = settings?.[k]
@@ -105,54 +109,57 @@ export function load<T>(key: string, fallback: T): T {
   return v && typeof v === 'object' ? { ...fallback, ...v } : fallback
 }
 
-// Writes per key run one at a time and always send the newest value; failures retry every 5 s.
-const pending: Record<string, string> = {}
-const queue: Record<string, Promise<void>> = {}
-const retry: Record<string, ReturnType<typeof setTimeout>> = {}
-let conflict = false // another window wrote first: this one must reload, so the banner stays
+let conflict = false // another tab wrote first: this one stops saving so it can't erase that tab's work
 
 export function save(key: string, value: unknown) {
   cache[key] = value // so a view that remounts loads the latest value, not the one from page load
-  pending[key] = JSON.stringify(value)
-  enqueue(key)
-}
-
-function enqueue(key: string) {
-  queue[key] = (queue[key] ?? Promise.resolve()).then(() => flush(key))
-}
-
-async function flush(key: string) {
-  const body = pending[key]
-  if (body === undefined) return
+  if (conflict) return
   try {
-    const res = await fetch(`/api/store/${key}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', 'X-Base-Version': versions[key] ?? '' },
-      body,
-    })
-    if (res.status === 409) {
-      conflict = true
-      if (pending[key] === body) delete pending[key] // retrying can't succeed, and a reload must not be blocked
-      setSaveError(`data/${key}.json was changed in another window or device. Reload this page; changes made here since are not saved.`)
-      return
-    }
-    if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `HTTP ${res.status}`)
-    versions[key] = (await res.json()).version
-    if (pending[key] === body) delete pending[key]
-    if (!conflict && !Object.keys(pending).length) setSaveError(null)
+    localStorage.setItem(PREFIX + key, JSON.stringify(value))
+    setSaveError(null)
   } catch (e) {
-    if (!conflict) setSaveError(`Couldn't save data/${key}.json (${(e as Error).message}). Retrying…`)
-    retry[key] ??= setTimeout(() => {
-      delete retry[key]
-      enqueue(key)
-    }, 5000)
+    setSaveError(`Couldn't save ${key} (${(e as Error).message}). Export your data from stats to keep it.`)
   }
 }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('beforeunload', (e) => {
-    if (Object.keys(pending).length) e.preventDefault() // unsaved changes: ask before leaving
+  window.addEventListener('storage', (e) => {
+    if (!e.key?.startsWith(PREFIX)) return
+    conflict = true
+    setSaveError('symtype was changed in another tab. Reload this page; changes made here since are not saved.')
   })
+}
+
+/** Everything stored, as one JSON backup file. */
+export function exportAll() {
+  const blob = new Blob([JSON.stringify(cache, null, 1)], { type: 'application/json' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `symtype-${new Date().toISOString().slice(0, 10)}.json`
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
+/** Parses a backup (or an old stats-only export) into the keys to store. Throws if it isn't one. */
+export function parseBackup(text: string): Partial<Record<(typeof KEYS)[number], unknown>> {
+  const parsed = JSON.parse(text)
+  // Old exports were { data, settings }.
+  const b = parsed && typeof parsed === 'object' && 'data' in parsed && !('stats' in parsed) ? { stats: parsed.data, settings: parsed.settings } : parsed
+  if (!b || typeof b !== 'object' || !KEYS.some((k) => k in b)) throw new Error('not a symtype backup')
+  if ('stats' in b && !isValidData(b.stats)) throw new Error('stats are malformed')
+  const out: Record<string, unknown> = {}
+  for (const k of KEYS) {
+    if (b[k] === undefined) continue
+    if (!b[k] || typeof b[k] !== 'object') throw new Error(`${k} is malformed`)
+    out[k] = b[k]
+  }
+  return out
+}
+
+/** Replaces stored keys with a backup's and reloads, so every view starts from it. */
+export function importAll(backup: ReturnType<typeof parseBackup>) {
+  for (const [k, v] of Object.entries(backup)) localStorage.setItem(PREFIX + k, JSON.stringify(v))
+  location.reload()
 }
 
 let saveError: string | null = null
@@ -168,7 +175,7 @@ export const subscribeSaveError = (f: () => void) => {
 }
 export const getSaveError = () => saveError
 
-/** useState that persists to data/<key>.json. */
+/** useState that persists to localStorage. */
 export function usePersisted<T>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => load(key, initial))
   const loaded = useRef(value)

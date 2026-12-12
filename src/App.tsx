@@ -85,7 +85,7 @@ export default function App() {
         )}
         {(view === 'react' || view === 'bash') && <Snippets key={view} kind={view} settings={settings} setData={setData} />}
         {view === 'custom' && <Custom settings={settings} setData={setData} />}
-        {view === 'stats' && <Stats settings={settings} data={data} setData={setData} />}
+        {view === 'stats' && <Stats settings={settings} data={data} />}
       </main>
 
       <footer>

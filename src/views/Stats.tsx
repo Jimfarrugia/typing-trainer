@@ -1,14 +1,13 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { ALL_TRACKED, TEXT_TRACKED, TRACKED, describe, show } from '../data/keymap'
 import { LEVELS, TEXT_LEVELS } from '../data/levels'
-import { MODES, MODE_LABEL, heatColor, levelDone, isValidData, summarizeChar, weakness, type Data, type Mode, type Settings } from '../lib/store'
+import { MODES, MODE_LABEL, exportAll, heatColor, importAll, levelDone, parseBackup, summarizeChar, weakness, type Data, type Mode, type Settings } from '../lib/store'
 import { LineChart } from '../components/LineChart'
 import { Keyboard } from '../components/Keyboard'
 
 interface Props {
   settings: Settings
   data: Data
-  setData: (f: (d: Data) => Data) => void
 }
 
 const FILTERS: (Mode | 'all')[] = ['all', ...MODES]
@@ -18,7 +17,7 @@ const RANGES = [
   ['all', Infinity],
 ] as const
 
-export function Stats({ settings, data, setData }: Props) {
+export function Stats({ settings, data }: Props) {
   const [mode, setMode] = useState<Mode | 'all'>('all')
   const [range, setRange] = useState<number>(100)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -45,19 +44,11 @@ export function Stats({ settings, data, setData }: Props) {
   const date = (i: number) => (sessions[i] ? new Date(sessions[i].t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '')
   const tipLabel = (i: number) => (sessions[i] ? `${date(i)} · ${sessions[i].label}` : '')
 
-  const exportData = () => {
-    const blob = new Blob([JSON.stringify({ data, settings }, null, 1)], { type: 'application/json' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `symtype-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    URL.revokeObjectURL(a.href)
-  }
   const importData = async (file: File) => {
     try {
-      const parsed = JSON.parse(await file.text())
-      if (!isValidData(parsed.data)) throw new Error('not a symtype export')
-      if (confirm(`Replace current stats with ${parsed.data.sessions.length} tests from ${file.name}?`)) setData(() => parsed.data)
+      const backup = parseBackup(await file.text())
+      const tests = backup.stats ? ` (${(backup.stats as Data).sessions.length} tests)` : ''
+      if (confirm(`Replace your ${Object.keys(backup).join(', ')} with ${file.name}${tests}?`)) importAll(backup)
     } catch (e) {
       alert(`Import failed: ${(e as Error).message}`)
     }
@@ -174,15 +165,18 @@ export function Stats({ settings, data, setData }: Props) {
       <section className="data-actions">
         <h3>data</h3>
         <p className="muted">
-          Saved in <code>data/</code> in the project folder. Export makes a single-file backup; reset options are in settings.
+          Saved in this browser only. Export makes a single-file backup of stats, settings, custom text and position; import replaces them. Reset options are in settings.
         </p>
-        <button className="btn" onClick={exportData}>
+        <button className="btn" onClick={exportAll}>
           export
         </button>
         <button className="btn" onClick={() => fileRef.current?.click()}>
           import
         </button>
-        <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
+        <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => {
+            if (e.target.files?.[0]) importData(e.target.files[0])
+            e.target.value = '' // so picking the same file again still fires
+          }} />
       </section>
     </div>
   )

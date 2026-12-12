@@ -6,13 +6,11 @@ A typing trainer for my Silakka54 ([keymap](https://github.com/Jimfarrugia/zmk-c
 npm install
 npm run dev      # http://localhost:5173
 npm test         # engine, generator and keymap checks
-npm run build && npm run preview   # production build, still saving to data/
+npm run build    # static site in dist/, ready to host anywhere
 npm run serve    # build, then serve on your network at http://<this machine's IP>:4173
 ```
 
-The app has to be served by Vite (`dev` or `preview`): the server is what reads and writes `data/`. Opening `dist/index.html` directly won't work.
-
-`npm run serve` has no login: anyone on the same network can open the app and change your data, so only use it on a network you trust. Open it by IP address; hostnames like `mypc.local` are blocked unless added to `server.allowedHosts` in `vite.config.ts`.
+There is no server-side storage: each browser keeps its own data, so hosting the build publicly is safe. Open `npm run serve` by IP address; hostnames like `mypc.local` are blocked unless added to `preview.allowedHosts` in `vite.config.ts`.
 
 ## Modes
 
@@ -39,21 +37,20 @@ The layout lives in `src/data/keymap.ts`. Update it there if the firmware keymap
 - `src/data/`: keymap, level plans, code fragments, snippets and the English word list
 - `src/lib/engine.ts`: typing state and results (pure functions)
 - `src/lib/generate.ts`: drill generators (same-finger runs avoided, each group typed twice)
-- `src/lib/store.ts`: loading/saving, per-key stats, weakness score, heatmap colours
-- `store-plugin.ts`: the Vite server endpoints that read and write `data/`
+- `src/lib/store.ts`: loading/saving, backups, per-key stats, weakness score, heatmap colours
 - `src/views/`: one component per mode
 
 ## Data
 
-Everything is saved as JSON in `data/`:
+Everything is saved in the browser's localStorage, under these keys:
 
-| File | Contents |
+| Key | Contents |
 | --- | --- |
-| `stats.json` | Test history (newest 5,000), per-key accuracy/speed/mistypes, and level progress (`level:part` for symbols, `tlevel:part` for text). Symbols and punctuation are measured in every mode; letters and digits only in text training, text hone and custom. |
-| `settings.json` | Settings panel values |
-| `custom.json` | Your custom text and current page |
-| `ui.json` | Last mode, each view's track, and the level and part in each track |
+| `symtype:stats` | Test history (newest 5,000), per-key accuracy/speed/mistypes, and level progress (`level:part` for symbols, `tlevel:part` for text). Symbols and punctuation are measured in every mode; letters and digits only in text training, text hone and custom. |
+| `symtype:settings` | Settings panel values |
+| `symtype:custom` | Your custom text and current page |
+| `symtype:ui` | Last mode, each view's track, and the level and part in each track |
 
-Each change is written straight away (to a temp file, then renamed). If a save fails, a red banner appears and the app retries every 5 seconds. If a file can't be read, the app shows an error instead of starting, so it never overwrites your data with defaults. If another tab or device saved a file after this one loaded it, the save is refused and a banner asks you to reload, so one window never erases another's tests. Settings has buttons to reset level progress and statistics separately.
+Data stays in the one browser (and origin) it was saved in; clearing site data erases it. **export** on the stats page downloads everything as one JSON file; **import** replaces the stored keys with a file's and reloads. Exports from older versions (stats and settings only) can still be imported.
 
-`SYMTYPE_DATA_DIR=/some/folder npm run dev` points the server at a different folder (handy for testing).
+Each change is saved straight away. If a save fails (storage full or blocked), a red banner appears. If stored data can't be read, the app shows an error instead of starting, so it never overwrites your data with defaults. If another tab saves while this one is open, this tab stops saving and asks you to reload, so one tab never erases another's tests. Settings has buttons to reset level progress and statistics separately.
