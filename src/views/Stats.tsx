@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { TRACKED, describe, show } from '../data/keymap'
-import { LEVELS } from '../data/levels'
-import { MODES, heatColor, levelDone, isValidData, summarizeChar, weakness, type Data, type Mode, type Settings } from '../lib/store'
+import { ALL_TRACKED, TEXT_TRACKED, TRACKED, describe, show } from '../data/keymap'
+import { LEVELS, TEXT_LEVELS } from '../data/levels'
+import { MODES, MODE_LABEL, heatColor, levelDone, isValidData, summarizeChar, weakness, type Data, type Mode, type Settings } from '../lib/store'
 import { LineChart } from '../components/LineChart'
 import { Keyboard } from '../components/Keyboard'
 
@@ -28,7 +28,9 @@ export function Stats({ settings, data, setData }: Props) {
     return s.slice(-range)
   }, [data.sessions, mode, range])
 
-  const summaries = useMemo(() => TRACKED.map((c) => ({ c, ...summarizeChar(data.chars[c]) })), [data.chars])
+  // The key table follows the filter: symbol keys for the symbols track, prose keys for the text track.
+  const keys = mode === 'training' || mode === 'hone' ? TRACKED : mode === 'text' || mode === 'text-hone' ? TEXT_TRACKED : ALL_TRACKED
+  const summaries = useMemo(() => keys.map((c) => ({ c, ...summarizeChar(data.chars[c]) })), [keys, data.chars])
   const heat = Object.fromEntries(summaries.map((s) => [s.c, s.acc]))
   // Measured keys first (weakest at the top), then keys with no presses yet.
   const byWeakness = [...summaries].sort(
@@ -39,7 +41,7 @@ export function Stats({ settings, data, setData }: Props) {
     list.length ? list.reduce((a, s) => a + f(s), 0) / list.length : 0
   const totalMs = sessions.reduce((a, s) => a + s.ms, 0)
   const best = sessions.reduce((a, s) => Math.max(a, s.wpm), 0)
-  const levelsDone = LEVELS.filter((l) => levelDone(data, l, settings.passAccuracy)).length
+  const passed = (levels: typeof LEVELS) => `${levels.filter((l) => levelDone(data, l, settings.passAccuracy)).length}/${levels.length}`
   const date = (i: number) => (sessions[i] ? new Date(sessions[i].t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '')
   const tipLabel = (i: number) => (sessions[i] ? `${date(i)} · ${sessions[i].label}` : '')
 
@@ -67,7 +69,7 @@ export function Stats({ settings, data, setData }: Props) {
         <div className="group">
           {FILTERS.map((m) => (
             <button key={m} className={`text-btn ${mode === m ? 'active' : ''}`} onClick={() => setMode(m)}>
-              {m}
+              {m === 'all' ? m : MODE_LABEL[m]}
             </button>
           ))}
         </div>
@@ -86,7 +88,8 @@ export function Stats({ settings, data, setData }: Props) {
         <Tile label="wpm (last 10)" value={Math.round(avg((s) => s.wpm))} />
         <Tile label="acc (last 10)" value={`${Math.round(avg((s) => s.acc))}%`} />
         <Tile label="best wpm" value={Math.round(best)} />
-        <Tile label="levels passed" value={`${levelsDone}/${LEVELS.length}`} />
+        <Tile label="symbol levels" value={passed(LEVELS)} />
+        <Tile label="text levels" value={passed(TEXT_LEVELS)} />
       </div>
 
       <section>

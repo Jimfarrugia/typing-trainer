@@ -1,4 +1,5 @@
-import { BASE, BASE_PUNCT, charInfo } from '../data/keymap'
+import { BASE, BASE_PUNCT, DIGITS, LETTERS, charInfo } from '../data/keymap'
+import { ENGLISH } from '../data/words'
 import { BASH_FRAGMENTS, REACT_FRAGMENTS } from '../data/fragments'
 import type { Level, PartKind } from '../data/levels'
 
@@ -108,6 +109,7 @@ export function codeDrill(allowed: Set<string>, focus: string[], count: number, 
 }
 
 export function levelText(level: Level, part: PartKind, rand: Rand = Math.random): string {
+  if (level.track === 'text' && part === 'words') return textDrill(level.keys, level.newKeys.length ? level.newKeys : level.keys, level.parts.length === 1 ? 40 : 24, rand)
   const focus = level.newKeys.length ? level.newKeys : level.keys
   const allowed = new Set([...level.keys, ...BASE_PUNCT])
   const known = level.keys.filter((k) => !level.newKeys.includes(k))
@@ -140,4 +142,72 @@ export function honeText(chars: string[], weight: (c: string) => number, focus: 
   }
   // Hone is a single flowing text; code lines join with spaces here.
   return out.join(' ').replace(/\n/g, ' ')
+}
+
+const isUpper = (c: string) => c !== c.toLowerCase()
+
+// How each prose punctuation mark is attached to a word (w) or two words (w, v).
+const MARKS: Record<string, (w: string, v: string) => string> = {
+  ',': (w) => `${w},`,
+  '.': (w) => `${w}.`,
+  ';': (w) => `${w};`,
+  ':': (w) => `${w}:`,
+  '?': (w) => `${w}?`,
+  '/': (w, v) => `${w}/${v}`,
+  "'": (w) => `'${w}'`,
+  '"': (w) => `"${w}"`,
+}
+
+/** Prose-like drill of real words using only the given keys; focus keys show up in ~60% of words. */
+export function textDrill(keys: string[], focus: string[], count: number, rand: Rand = Math.random): string {
+  const allowed = new Set(keys)
+  const letters = LETTERS.filter((c) => allowed.has(c))
+  const digits = DIGITS.filter((c) => allowed.has(c))
+  const marks = BASE_PUNCT.filter((c) => allowed.has(c))
+  const fLetters = focus.filter((c) => LETTERS.includes(c))
+  // In a review every key is "focus": capitals, numbers and punctuation then keep their background rates.
+  const review = focus.length === keys.length
+  const fCaps = review ? [] : focus.filter(isUpper)
+  const fDigits = review ? [] : focus.filter((c) => DIGITS.includes(c))
+  const fMarks = review ? [] : focus.filter((c) => MARKS[c])
+
+  const real = ENGLISH.filter((w) => [...w].every((c) => allowed.has(c)))
+  const hits = (w: string) => fLetters.some((c) => w.includes(c)) || fCaps.includes(w[0].toUpperCase())
+  const nHits = real.filter(hits).length
+  const hitWeight = nHits ? Math.max(4, (1.5 * (real.length - nHits)) / nHits) : 1
+  const lw = (c: string) => (fLetters.includes(c) ? Math.max(2, letters.length / 3) : 1)
+  // Too few real words early on: made-up words from the taught letters, as keybr does.
+  const word = () =>
+    real.length >= 10
+      ? weighted(real, (w) => (hits(w) ? hitWeight : 1), rand)
+      : Array.from({ length: 2 + Math.floor(rand() * 4) }, () => weighted(letters, lw, rand)).join('')
+
+  const out: string[] = []
+  for (let i = 0; i < count; i++) {
+    if (digits.length && rand() < (fDigits.length ? 0.5 : 0.08)) {
+      const pool = fDigits.length ? fDigits : digits
+      out.push(Array.from({ length: 1 + Math.floor(rand() * 4) }, () => pick(rand() < 0.7 ? pool : digits, rand)).join(''))
+      continue
+    }
+    let w = word()
+    const cap = w[0].toUpperCase()
+    const sentenceStart = /[.?]$/.test(out.at(-1) ?? '.')
+    if (allowed.has(cap) && (fCaps.includes(cap) ? rand() < 0.7 : sentenceStart || rand() < 0.08)) w = cap + w.slice(1)
+    const m = fMarks.length && rand() < 0.5 ? pick(fMarks, rand) : marks.length && rand() < 0.15 ? pick(marks, rand) : null
+    if (m) w = MARKS[m](w, word())
+    out.push(w)
+  }
+  return out.join(' ')
+}
+
+/** Text-track Hone lesson: key groups and words weighted towards weak keys. */
+export function honeProse(chars: string[], weight: (c: string) => number, focus: string, length: number, rand: Rand = Math.random): string {
+  const out: string[] = []
+  let len = 0
+  while (len < length) {
+    const piece = rand() < 0.3 ? keyGroups(chars, (c) => (c === focus ? 6 : weight(c)), 1, rand) : textDrill(chars, [focus], 3, rand)
+    out.push(piece)
+    len += piece.length + 1
+  }
+  return out.join(' ')
 }

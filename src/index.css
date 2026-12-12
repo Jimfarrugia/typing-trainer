@@ -274,11 +274,6 @@ footer {
   color: var(--main);
 }
 
-.locked {
-  margin-top: 4rem;
-  color: var(--text-2);
-}
-
 /* ---------- typing area ---------- */
 
 .test {
@@ -851,12 +846,12 @@ dialog h2 {
 }
 
 dialog.settings {
-  width: 680px;
+  width: 820px;
 }
 
 .mode-grid {
   display: grid;
-  grid-template-columns: 1fr repeat(5, 4.6rem);
+  grid-template-columns: 1fr repeat(7, 4.6rem);
   align-items: center;
   gap: 0.15rem 0.25rem;
   padding-bottom: 0.6rem;

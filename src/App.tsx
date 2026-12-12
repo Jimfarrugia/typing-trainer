@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react'
-import { DEFAULT_SETTINGS, EMPTY_DATA, MODES, getSaveError, subscribeSaveError, usePersisted, type Mode, type Settings } from './lib/store'
+import { DEFAULT_SETTINGS, EMPTY_DATA, getSaveError, subscribeSaveError, usePersisted, type Settings } from './lib/store'
+import type { Track } from './data/levels'
 import { Training } from './views/Training'
 import { Hone } from './views/Hone'
 import { Snippets } from './views/Snippets'
@@ -7,13 +8,23 @@ import { Custom } from './views/Custom'
 import { Stats } from './views/Stats'
 import { SettingsDialog } from './components/SettingsDialog'
 
-type View = Mode | 'stats'
-const ICONS: Record<Mode, string> = { training: '⌁', hone: '◎', react: '</>', bash: '$_', custom: '¶' }
+const VIEWS = ['training', 'hone', 'react', 'bash', 'custom'] as const
+type View = (typeof VIEWS)[number] | 'stats'
+const ICONS: Record<(typeof VIEWS)[number], string> = { training: '⌁', hone: '◎', react: '</>', bash: '$_', custom: '¶' }
 
 export default function App() {
   const [settings, setSettings] = usePersisted<Settings>('settings', DEFAULT_SETTINGS)
   const [data, setData] = usePersisted('stats', EMPTY_DATA)
-  const [ui, setUi] = usePersisted('ui', { view: 'training' as View, level: 1, part: 0 })
+  // level/part are the symbols-track position (saved before the text track existed).
+  const [ui, setUi] = usePersisted('ui', {
+    view: 'training' as View,
+    level: 1,
+    part: 0,
+    textLevel: 1,
+    textPart: 0,
+    trainingTrack: 'symbols' as Track,
+    honeTrack: 'symbols' as Track,
+  })
   const [showSettings, setShowSettings] = useState(false)
   const saveError = useSyncExternalStore(subscribeSaveError, getSaveError)
 
@@ -31,7 +42,7 @@ export default function App() {
           </span>
         </button>
         <nav className="modes">
-          {MODES.map((m) => (
+          {VIEWS.map((m) => (
             <button key={m} className={`nav-btn ${view === m ? 'active' : ''}`} onClick={() => setView(m)}>
               <span className="nav-icon">{ICONS[m]}</span>
               {m}
@@ -51,14 +62,27 @@ export default function App() {
       <main key={view}>
         {view === 'training' && (
           <Training
+            key={ui.trainingTrack}
+            track={ui.trainingTrack}
+            setTrack={(t) => setUi((u) => ({ ...u, trainingTrack: t }))}
             settings={settings}
             data={data}
             setData={setData}
-            pos={{ level: ui.level, part: ui.part }}
-            setPos={(p) => setUi((u) => ({ ...u, ...p }))}
+            pos={ui.trainingTrack === 'text' ? { level: ui.textLevel, part: ui.textPart } : { level: ui.level, part: ui.part }}
+            setPos={(p) => setUi((u) => ({ ...u, ...(u.trainingTrack === 'text' ? { textLevel: p.level, textPart: p.part } : p) }))}
           />
         )}
-        {view === 'hone' && <Hone settings={settings} setSettings={setSettings} data={data} setData={setData} />}
+        {view === 'hone' && (
+          <Hone
+            key={`${ui.honeTrack}-${settings.honeSymbols}-${settings.honeNumbers}`}
+            track={ui.honeTrack}
+            setTrack={(t) => setUi((u) => ({ ...u, honeTrack: t }))}
+            settings={settings}
+            setSettings={setSettings}
+            data={data}
+            setData={setData}
+          />
+        )}
         {(view === 'react' || view === 'bash') && <Snippets key={view} kind={view} settings={settings} setData={setData} />}
         {view === 'custom' && <Custom settings={settings} setData={setData} />}
         {view === 'stats' && <Stats settings={settings} data={data} setData={setData} />}

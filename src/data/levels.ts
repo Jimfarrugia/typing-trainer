@@ -1,8 +1,11 @@
-import { BASE_PUNCT, SYM_CHARS } from './keymap'
+import { BASE_PUNCT, DIGITS, LETTERS, SYM_CHARS } from './keymap'
+
+export type Track = 'symbols' | 'text'
 
 export type PartKind = 'intro' | 'keys' | 'words' | 'code'
 
 export interface Level {
+  track: Track
   id: number
   title: string
   newKeys: string[] // empty for review levels
@@ -44,22 +47,64 @@ const PLAN: (string | [string, string])[] = [
   'mastery: real code',
 ]
 
-export const LEVELS: Level[] = (() => {
+// Same idea for prose: home row outward in mirrored pairs, then capitals, shifted punctuation and numbers.
+const TEXT_PLAN: (string | [string, string])[] = [
+  ['fj', 'index fingers'],
+  ['dk', 'middle fingers'],
+  ['sl', 'ring fingers'],
+  ['a;', 'pinkies'],
+  'review: home row',
+  ['gh', 'inner home row'],
+  ['ru', 'top row: index'],
+  ['ei', 'top row: middle'],
+  'review: home row and top centre',
+  ['ty', 'top row: inner'],
+  ['wo', 'top row: ring'],
+  ['qp', 'top row: pinky'],
+  'review: top row',
+  ['vm', 'bottom row: index'],
+  ['c,', 'bottom row: middle'],
+  ['x.', 'bottom row: ring'],
+  ['bn', 'bottom row: inner'],
+  ['z/', 'bottom row: pinky'],
+  'review: all letters',
+  ['QWERTASDFGZXCVB', 'capitals: left hand'],
+  ['YUIOPHJKLNM', 'capitals: right hand'],
+  ['\'"', 'quotes'],
+  [':?', 'colon and question mark'],
+  'review: prose',
+  ['12345', 'numbers: left hand'],
+  ['67890', 'numbers: right hand'],
+  'review: everything',
+  'mastery: prose',
+]
+
+function build(track: Track, plan: (string | [string, string])[], extra: PartKind[], mastery: PartKind): Level[] {
   const keys: string[] = []
-  return PLAN.map((p, i) => {
+  return plan.map((p, i) => {
     if (typeof p === 'string') {
-      const parts: PartKind[] = p.startsWith('mastery') ? ['code'] : ['keys', 'words', 'code']
-      return { id: i + 1, title: p, newKeys: [], keys: [...keys], parts }
+      const parts: PartKind[] = p.startsWith('mastery') ? [mastery] : ['keys', 'words', ...extra]
+      return { track, id: i + 1, title: p, newKeys: [], keys: [...keys], parts }
     }
     const newKeys = [...p[0]]
     keys.push(...newKeys)
-    return { id: i + 1, title: p[1], newKeys, keys: [...keys], parts: ['intro', 'keys', 'words', 'code'] as PartKind[] }
+    // The intro drill is built for a pair of keys.
+    const parts: PartKind[] = [...(newKeys.length === 2 ? ['intro' as const] : []), 'keys', 'words', ...extra]
+    return { track, id: i + 1, title: p[1], newKeys, keys: [...keys], parts }
   })
-})()
+}
 
-// Sanity: the plan teaches every tracked character exactly once.
-const taught = LEVELS.flatMap((l) => l.newKeys)
+export const LEVELS = build('symbols', PLAN, ['code'], 'code')
+export const TEXT_LEVELS = build('text', TEXT_PLAN, [], 'words')
+export const TRACK_LEVELS: Record<Track, Level[]> = { symbols: LEVELS, text: TEXT_LEVELS }
+
+// Sanity: each plan teaches every tracked character exactly once.
+const teachesOnce = (levels: Level[], chars: string[]) => {
+  const taught = levels.flatMap((l) => l.newKeys)
+  return taught.length === chars.length && new Set(taught).size === taught.length && chars.every((c) => taught.includes(c))
+}
+console.assert(teachesOnce(LEVELS, [...SYM_CHARS, ...BASE_PUNCT]), 'symbol plan must teach each symbol once')
 console.assert(
-  taught.length === SYM_CHARS.length + BASE_PUNCT.length && new Set(taught).size === taught.length,
-  'level plan must teach each symbol once',
+  teachesOnce(TEXT_LEVELS, [...LETTERS, ...LETTERS.map((c) => c.toUpperCase()), ...BASE_PUNCT, ...DIGITS]),
+  'text plan must teach each key once',
 )

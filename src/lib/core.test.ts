@@ -1,9 +1,11 @@
 import { describe as suite, expect, it } from 'vitest'
 import { IDLE_MS, backspace, newTest, summarize, typeChar } from './engine'
-import { keyGroups, levelText } from './generate'
+import { honeProse, keyGroups, levelText } from './generate'
 import { normalize, splitPages } from './text'
-import { LEVELS } from '../data/levels'
-import { BASE_PUNCT, TRACKED, charInfo, describe } from '../data/keymap'
+import { LEVELS, TEXT_LEVELS } from '../data/levels'
+import { progressKey } from './store'
+import { ENGLISH } from '../data/words'
+import { BASE_PUNCT, TEXT_TRACKED, TRACKED, charInfo, describe } from '../data/keymap'
 
 const typeAll = (target: string, input: string, stop = false) =>
   [...input].reduce((s, ch, i) => typeChar(s, ch, i * 100, stop), newTest(target))
@@ -84,6 +86,29 @@ suite('generators', () => {
         expect(bad, `level ${level.id} ${part}: ${text}`).toEqual([])
       }
     }
+  })
+  it('text levels only use keys they have taught', () => {
+    for (const level of TEXT_LEVELS) {
+      const allowed = new Set([...level.keys, ' '])
+      for (const part of level.parts) {
+        const text = levelText(level, part, rng(level.id))
+        expect(text.length, `${level.id} ${part}`).toBeGreaterThan(40)
+        const bad = [...text].filter((c) => !allowed.has(c))
+        expect(bad, `text level ${level.id} ${part}: ${text}`).toEqual([])
+      }
+    }
+  })
+  it('text drills use real words once there are enough letters', () => {
+    const words = levelText(TEXT_LEVELS[8], 'words', rng()).split(' ') // review after f j d k s l a ; g h r u e i
+    expect(words.every((w) => ENGLISH.includes(w.replace(/;$/, ''))), words.join(' ')).toBe(true)
+  })
+  it('text hone focuses on the weak key', () => {
+    const text = honeProse(TEXT_TRACKED, () => 1, 'q', 300, rng())
+    expect(text.split('q').length - 1).toBeGreaterThan(5)
+  })
+  it('keeps the symbols progress keys and separates the text track', () => {
+    expect(progressKey(LEVELS[2], 1)).toBe('3:1')
+    expect(progressKey(TEXT_LEVELS[2], 1)).toBe('t3:1')
   })
   it('anchors new symbols to the base key they share', () => {
     expect(levelText(LEVELS[0], 'intro', rng())).toContain('f(f( j)j)')

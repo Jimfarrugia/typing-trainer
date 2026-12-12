@@ -1,9 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { TRACKED } from '../data/keymap'
+import { ALL_TRACKED, TRACKED } from '../data/keymap'
+import type { Level } from '../data/levels'
 import { charSamples, type Result } from './engine'
 
-export type Mode = 'training' | 'hone' | 'react' | 'bash' | 'custom'
-export const MODES: Mode[] = ['training', 'hone', 'react', 'bash', 'custom']
+// training and hone are the symbols track (their names predate the text track, and saved data uses them).
+export type Mode = 'training' | 'hone' | 'text' | 'text-hone' | 'react' | 'bash' | 'custom'
+export const MODES: Mode[] = ['training', 'hone', 'text', 'text-hone', 'react', 'bash', 'custom']
+export const MODE_LABEL: Record<Mode, string> = {
+  training: 'symbols',
+  hone: 'symbol hone',
+  text: 'text',
+  'text-hone': 'text hone',
+  react: 'react',
+  bash: 'bash',
+  custom: 'custom',
+}
 
 export type PerMode = Record<Mode, boolean>
 const allModes = (v: boolean): PerMode => Object.fromEntries(MODES.map((m) => [m, v])) as PerMode
@@ -38,11 +49,12 @@ export interface Data {
 export interface Settings {
   stopOnError: PerMode
   passAccuracy: number
-  unlockAll: boolean
   showKeyboard: PerMode
   keyHints: boolean
   heatmap: boolean
   honeLength: number
+  honeSymbols: boolean // text Hone: include ;:'",./?
+  honeNumbers: boolean // text Hone: include digits
   targetWpm: number
   fontSize: number
   liveStats: PerMode
@@ -51,11 +63,12 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   stopOnError: allModes(false),
   passAccuracy: 95,
-  unlockAll: false,
   showKeyboard: allModes(true),
   keyHints: true,
   heatmap: true,
   honeLength: 200,
+  honeSymbols: true,
+  honeNumbers: true,
   targetWpm: 30,
   fontSize: 1.75,
   liveStats: allModes(true),
@@ -165,10 +178,14 @@ export function usePersisted<T>(key: string, initial: T) {
   return [value, setValue] as const
 }
 
-const tracked = new Set(TRACKED)
+const symTracked = new Set(TRACKED)
+const allTracked = new Set(ALL_TRACKED)
+// Letters and digits are only measured while typing prose; symbol and code drills would skew them.
+const PROSE_MODES = new Set<Mode>(['text', 'text-hone', 'custom'])
 
 export function record(data: Data, mode: Mode, label: string, r: Result): Data {
   const chars = { ...data.chars }
+  const tracked = PROSE_MODES.has(mode) ? allTracked : symTracked
   for (const [ch, v] of charSamples(r.strokes)) {
     if (!tracked.has(ch)) continue
     const c = chars[ch] ?? { recent: [], hits: 0, misses: 0, confusions: {} }
@@ -235,13 +252,13 @@ export function heatColor(acc: number | null): string | undefined {
   return 'var(--bad)'
 }
 
-export const progressKey = (level: number, part: number) => `${level}:${part}`
+// Symbols-track keys are "level:part" (as saved before the text track existed); text-track keys are "t level:part".
+export const progressKey = (level: Level, part: number) => `${level.track === 'text' ? 't' : ''}${level.id}:${part}`
 
-export const partPassed = (data: Data, level: number, part: number, target: number) =>
+export const partPassed = (data: Data, level: Level, part: number, target: number) =>
   (data.progress[progressKey(level, part)] ?? 0) >= target
 
-export const levelDone = (data: Data, l: { id: number; parts: unknown[] }, target: number) =>
-  l.parts.every((_, i) => partPassed(data, l.id, i, target))
+export const levelDone = (data: Data, l: Level, target: number) => l.parts.every((_, i) => partPassed(data, l, i, target))
 
 export function isValidData(x: unknown): x is Data {
   const d = x as Data

@@ -108,6 +108,11 @@ export const charInfo = (ch: string): CharInfo | undefined => CHARS.get(ch)
 export const SYM_CHARS = [...'()[]-={}<>`\\~|$&#*%^!@_+']
 export const BASE_PUNCT = [...';:\'",./?']
 export const TRACKED = [...SYM_CHARS, ...BASE_PUNCT]
+// Text track: per-key stats for letters, prose punctuation and digits (capitals count under neither).
+export const LETTERS = [...'abcdefghijklmnopqrstuvwxyz']
+export const DIGITS = [...'1234567890']
+export const TEXT_TRACKED = [...LETTERS, ...BASE_PUNCT, ...DIGITS]
+export const ALL_TRACKED = [...SYM_CHARS, ...TEXT_TRACKED]
 
 /** Keys to press for a character, e.g. "hold ' + F". */
 export function describe(ch: string): string {

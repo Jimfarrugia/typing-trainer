@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { DEFAULT_SETTINGS, MODES, PER_MODE, type Data, type Settings } from '../lib/store'
+import { DEFAULT_SETTINGS, MODES, MODE_LABEL, PER_MODE, type Data, type Settings } from '../lib/store'
 
 interface Props {
   settings: Settings
@@ -13,7 +13,7 @@ export function SettingsDialog({ settings, setSettings, setData, onClose }: Prop
   useEffect(() => ref.current?.showModal(), [])
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings((s) => ({ ...s, [k]: v }))
 
-  const toggle = (k: 'unlockAll' | 'keyHints' | 'heatmap', on: string, off: string) => (
+  const toggle = (k: 'keyHints' | 'heatmap', on: string, off: string) => (
     <Choice options={[[off, false], [on, true]]} value={settings[k]} onChange={(v) => set(k, v)} />
   )
 
@@ -24,17 +24,16 @@ export function SettingsDialog({ settings, setSettings, setData, onClose }: Prop
         <span />
         {MODES.map((m) => (
           <span key={m} className="mode-head">
-            {m}
+            {MODE_LABEL[m]}
           </span>
         ))}
         {PER_MODE.map((k) => (
           <PerModeRow key={k} k={k} settings={settings} setSettings={setSettings} />
         ))}
       </div>
-      <Row label="pass accuracy" hint="Accuracy needed to pass a training part and unlock the next level.">
+      <Row label="pass accuracy" hint="Accuracy needed to pass a training part and mark it ✓. Every level is open either way.">
         <Choice options={[90, 95, 98, 100].map((n) => [`${n}%`, n])} value={settings.passAccuracy} onChange={(v) => set('passAccuracy', v)} />
       </Row>
-      <Row label="unlock all levels">{toggle('unlockAll', 'on', 'off')}</Row>
       <Row label="next key hint" hint="Highlight the next key and the layer key to hold. Turn off to test your recall.">
         {toggle('keyHints', 'on', 'off')}
       </Row>
@@ -47,10 +46,10 @@ export function SettingsDialog({ settings, setSettings, setData, onClose }: Prop
       <Row label="font size">
         <Choice options={[1.25, 1.5, 1.75, 2, 2.5].map((n) => [`${n}`, n])} value={settings.fontSize} onChange={(v) => set('fontSize', v)} />
       </Row>
-      <Row label="reset level progress" hint="Re-lock every level after level 1. Statistics are kept.">
+      <Row label="reset level progress" hint="Clear every ✓ in both the symbols and text tracks. Statistics are kept.">
         <button
           className="btn danger"
-          onClick={() => confirm('Reset level progress? Every level after 1 will be locked again. This cannot be undone.') && setData((d) => ({ ...d, progress: {} }))}
+          onClick={() => confirm('Reset level progress? Every ✓ will be cleared. This cannot be undone.') && setData((d) => ({ ...d, progress: {} }))}
         >
           reset progress
         </button>
@@ -100,7 +99,7 @@ function PerModeRow({ k, settings, setSettings }: { k: (typeof PER_MODE)[number]
           <button
             key={m}
             className={`text-btn mode-cell ${v ? 'on' : ''}`}
-            aria-label={`${info.label} in ${m}: ${v ? info.on : info.off}`}
+            aria-label={`${info.label} in ${MODE_LABEL[m]}: ${v ? info.on : info.off}`}
             onClick={() => setSettings((s) => ({ ...s, [k]: { ...s[k], [m]: !v } }))}
           >
             {v ? info.on : info.off}
