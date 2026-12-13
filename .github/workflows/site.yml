@@ -1,10 +1,10 @@
-# Save as .github/workflows/site.yml. On each push to main it builds the site and publishes the
+# Save as .github/workflows/site.yml. On each push to main or master it builds the site and publishes the
 # build folder (dist) to the `site` branch, which Mothership serves as committed: publish it from
 # Khala's Host page with branch `site` and a blank folder. Change dist if the build writes elsewhere.
 name: Site
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   workflow_dispatch:
 permissions:
   contents: write
