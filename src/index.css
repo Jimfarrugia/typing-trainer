@@ -1079,4 +1079,6 @@ dialog.settings {
   font-weight: 500;
 }
 
-.store-error code,
+.store-error code {
+  color: var(--main);
+}
