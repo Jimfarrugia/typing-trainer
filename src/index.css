@@ -1037,19 +1037,6 @@ dialog.settings {
   font-size: 0.95rem;
 }
 
-.data-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
-}
-
-.data-actions h3,
-.data-actions p {
-  width: 100%;
-  margin: 0;
-}
-
 @media (max-width: 720px) {
   .app {
     padding: 1rem;
@@ -1093,6 +1080,3 @@ dialog.settings {
 }
 
 .store-error code,
-.data-actions code {
-  color: var(--main);
-}

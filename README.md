@@ -20,7 +20,7 @@ There is no server-side storage: each browser keeps its own data, so hosting the
 | **hone** | keybr-style, also with *symbols / text* tracks. Picks your weakest key (lowest recent accuracy, then slowest) and builds a lesson around it. A strip of the track's keys and the keyboard are coloured by your recent accuracy. Text Hone covers a–z, plus `;:'",./?` and digits, each switchable with the *+ symbols* and *+ numbers* toggles; capitals aren't tracked per key. |
 | **react / bash** | Full snippets. Press Enter at line ends; indentation is filled in for you. |
 | **custom** | Paste up to 200,000 characters. It is split into pages and your place is saved. |
-| **stats** | Speed and accuracy over time, keyboard heatmaps for both layers, a per-key table with what you most often type instead (filtered to a track's keys when you filter by its mode), and export / import. |
+| **stats** | Speed and accuracy over time, keyboard heatmaps for both layers, a per-key table with what you most often type instead (filtered to a track's keys when you filter by its mode) |
 
 Keys: <kbd>tab</kbd> new text or retry, <kbd>enter</kbd> continue from results, <kbd>ctrl</kbd>+<kbd>backspace</kbd> delete a word. Esc does nothing in the app because it is the Symbols layer key.
 
@@ -51,6 +51,6 @@ Everything is saved in the browser's localStorage, under these keys:
 | `symtype:custom` | Your custom text and current page |
 | `symtype:ui` | Last mode, each view's track, and the level and part in each track |
 
-Data stays in the one browser (and origin) it was saved in; clearing site data erases it. **export** on the stats page downloads everything as one JSON file; **import** replaces the stored keys with a file's and reloads. Exports from older versions (stats and settings only) can still be imported.
+Data stays in the one browser (and origin) it was saved in; clearing site data erases it. **export data** in settings downloads everything as one JSON file; **import data** replaces the stored keys with a file's and reloads. Exports from older versions (stats and settings only) can still be imported.
 
 Each change is saved straight away. If a save fails (storage full or blocked), a red banner appears. If stored data can't be read, the app shows an error instead of starting, so it never overwrites your data with defaults. If another tab saves while this one is open, this tab stops saving and asks you to reload, so one tab never erases another's tests. Settings has buttons to reset level progress and statistics separately.

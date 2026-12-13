@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { ALL_TRACKED, TEXT_TRACKED, TRACKED, describe, show } from '../data/keymap'
 import { LEVELS, TEXT_LEVELS } from '../data/levels'
-import { MODES, MODE_LABEL, exportAll, heatColor, importAll, levelDone, parseBackup, summarizeChar, weakness, type Data, type Mode, type Settings } from '../lib/store'
+import { MODES, MODE_LABEL, heatColor, levelDone, summarizeChar, weakness, type Data, type Mode, type Settings } from '../lib/store'
 import { LineChart } from '../components/LineChart'
 import { Keyboard } from '../components/Keyboard'
 
@@ -20,7 +20,6 @@ const RANGES = [
 export function Stats({ settings, data }: Props) {
   const [mode, setMode] = useState<Mode | 'all'>('all')
   const [range, setRange] = useState<number>(100)
-  const fileRef = useRef<HTMLInputElement>(null)
 
   const sessions = useMemo(() => {
     const s = data.sessions.filter((x) => mode === 'all' || x.mode === mode)
@@ -43,16 +42,6 @@ export function Stats({ settings, data }: Props) {
   const passed = (levels: typeof LEVELS) => `${levels.filter((l) => levelDone(data, l, settings.passAccuracy)).length}/${levels.length}`
   const date = (i: number) => (sessions[i] ? new Date(sessions[i].t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '')
   const tipLabel = (i: number) => (sessions[i] ? `${date(i)} · ${sessions[i].label}` : '')
-
-  const importData = async (file: File) => {
-    try {
-      const backup = parseBackup(await file.text())
-      const tests = backup.stats ? ` (${(backup.stats as Data).sessions.length} tests)` : ''
-      if (confirm(`Replace your ${Object.keys(backup).join(', ')} with ${file.name}${tests}?`)) importAll(backup)
-    } catch (e) {
-      alert(`Import failed: ${(e as Error).message}`)
-    }
-  }
 
   return (
     <div className="stats">
@@ -162,22 +151,6 @@ export function Stats({ settings, data }: Props) {
         </table>
       </section>
 
-      <section className="data-actions">
-        <h3>data</h3>
-        <p className="muted">
-          Saved in this browser only. Export makes a single-file backup of stats, settings, custom text and position; import replaces them. Reset options are in settings.
-        </p>
-        <button className="btn" onClick={exportAll}>
-          export
-        </button>
-        <button className="btn" onClick={() => fileRef.current?.click()}>
-          import
-        </button>
-        <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => {
-            if (e.target.files?.[0]) importData(e.target.files[0])
-            e.target.value = '' // so picking the same file again still fires
-          }} />
-      </section>
     </div>
   )
 }

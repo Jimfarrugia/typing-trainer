@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { DEFAULT_SETTINGS, MODES, MODE_LABEL, PER_MODE, type Data, type Settings } from '../lib/store'
+import { DEFAULT_SETTINGS, MODES, MODE_LABEL, PER_MODE, exportAll, importAll, parseBackup, type Data, type Settings } from '../lib/store'
 
 interface Props {
   settings: Settings
@@ -12,6 +12,17 @@ export function SettingsDialog({ settings, setSettings, setData, onClose }: Prop
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => ref.current?.showModal(), [])
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setSettings((s) => ({ ...s, [k]: v }))
+
+  const fileRef = useRef<HTMLInputElement>(null)
+  const importData = async (file: File) => {
+    try {
+      const backup = parseBackup(await file.text())
+      const tests = backup.stats ? ` (${(backup.stats as Data).sessions.length} tests)` : ''
+      if (confirm(`Replace your ${Object.keys(backup).join(', ')} with ${file.name}${tests}?`)) importAll(backup)
+    } catch (e) {
+      alert(`Import failed: ${(e as Error).message}`)
+    }
+  }
 
   const toggle = (k: 'keyHints' | 'heatmap', on: string, off: string) => (
     <Choice options={[[off, false], [on, true]]} value={settings[k]} onChange={(v) => set(k, v)} />
@@ -61,6 +72,26 @@ export function SettingsDialog({ settings, setSettings, setData, onClose }: Prop
         >
           reset statistics
         </button>
+      </Row>
+      <Row label="export data" hint="Download stats, settings, custom text and level positions as one file. Data is only saved in this browser.">
+        <button className="btn" onClick={exportAll}>
+          export
+        </button>
+      </Row>
+      <Row label="import data" hint="Replace this browser's data with an exported file. The page reloads afterwards.">
+        <button className="btn" onClick={() => fileRef.current?.click()}>
+          import
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json"
+          hidden
+          onChange={(e) => {
+            if (e.target.files?.[0]) importData(e.target.files[0])
+            e.target.value = '' // so picking the same file again still fires
+          }}
+        />
       </Row>
       <div className="settings-actions">
         <button className="btn" onClick={() => setSettings(() => DEFAULT_SETTINGS)}>
