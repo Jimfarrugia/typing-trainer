@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import { DEFAULT_SETTINGS, EMPTY_DATA, getSaveError, subscribeSaveError, usePersisted, type Settings } from './lib/store'
 import type { Track } from './data/levels'
 import { Training } from './views/Training'
@@ -9,9 +9,9 @@ import { Custom } from './views/Custom'
 import { Stats } from './views/Stats'
 import { SettingsDialog } from './components/SettingsDialog'
 
-const VIEWS = ['training', 'hone', 'practice', 'react', 'bash', 'custom'] as const
+const VIEWS = ['training', 'practice', 'hone', 'react', 'bash', 'custom'] as const
 type View = (typeof VIEWS)[number] | 'stats'
-const ICONS: Record<(typeof VIEWS)[number], string> = { training: '⌁', hone: '◎', practice: '✦', react: '</>', bash: '$_', custom: '¶' }
+const ICONS: Record<(typeof VIEWS)[number], string> = { training: '⌁', practice: '✦', hone: '◎', react: '</>', bash: '$_', custom: '¶' }
 
 export default function App() {
   const [settings, setSettings] = usePersisted<Settings>('settings', DEFAULT_SETTINGS)
@@ -29,6 +29,7 @@ export default function App() {
     practiceKeys: { symbols: [], text: [] } as Record<Track, string[]>,
   })
   const [showSettings, setShowSettings] = useState(false)
+  const menu = useRef<HTMLDivElement>(null)
   const saveError = useSyncExternalStore(subscribeSaveError, getSaveError)
 
   const view = ui.view
@@ -40,17 +41,35 @@ export default function App() {
       <header>
         <button className="logo" onClick={() => setView('training')}>
           <span className="logo-mark">{'{;}'}</span>
-          <span className="logo-text">
-            <small>silakka54</small>symtype
-          </span>
+          <span className="logo-text">symtype</span>
         </button>
         <nav className="modes">
-          {VIEWS.map((m) => (
-            <button key={m} className={`nav-btn ${view === m ? 'active' : ''}`} onClick={() => setView(m)}>
-              <span className="nav-icon">{ICONS[m]}</span>
-              {m}
-            </button>
-          ))}
+          <button className={`nav-btn mode-trigger ${view !== 'stats' ? 'active' : ''}`} popoverTarget="mode-menu">
+            {view === 'stats' ? (
+              'modes'
+            ) : (
+              <>
+                <span className="nav-icon">{ICONS[view]}</span>
+                {view}
+              </>
+            )}
+            <span className="nav-caret">▾</span>
+          </button>
+          <div id="mode-menu" className="mode-menu" popover="auto" ref={menu}>
+            {VIEWS.map((m) => (
+              <button
+                key={m}
+                className={`nav-btn ${view === m ? 'active' : ''}`}
+                onClick={() => {
+                  setView(m)
+                  menu.current?.hidePopover()
+                }}
+              >
+                <span className="nav-icon">{ICONS[m]}</span>
+                {m}
+              </button>
+            ))}
+          </div>
         </nav>
         <nav className="side">
           <button className={`nav-btn ${view === 'stats' ? 'active' : ''}`} onClick={() => setView('stats')}>

@@ -121,16 +121,10 @@ header {
   color: var(--text);
   font-size: 1.9rem;
   line-height: 1;
-  position: relative;
   font-weight: 500;
-}
-
-.logo-text small {
-  position: absolute;
-  top: -0.65rem;
-  left: 0.1rem;
-  font-size: 0.6rem;
-  color: var(--sub);
+  /* The font's tall ascent leaves lowercase sitting low in the line box; centre the x-height on the {;} mark. */
+  position: relative;
+  top: -0.08em;
 }
 
 nav {
@@ -166,6 +160,37 @@ nav.side {
 .nav-icon {
   font-size: 0.8rem;
   opacity: 0.8;
+}
+
+.mode-trigger {
+  anchor-name: --mode-trigger;
+}
+
+.nav-caret {
+  font-size: 0.7rem;
+  opacity: 0.6;
+}
+
+/* Popover in the top layer; placed under its trigger where anchor positioning is supported. */
+.mode-menu {
+  position-anchor: --mode-trigger;
+  position-area: bottom span-right;
+  margin: 0.3rem 0 0;
+  min-width: 9rem;
+  padding: 0.3rem;
+  border: 1px solid var(--sub-2);
+  border-radius: 8px;
+  background: var(--bg-deep);
+  color: inherit;
+}
+
+.mode-menu:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+.mode-menu .nav-btn {
+  width: 100%;
 }
 
 main {
