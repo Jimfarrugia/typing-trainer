@@ -17,6 +17,7 @@ There is no server-side storage: each browser keeps its own data, so hosting the
 | Mode | What it does |
 | --- | --- |
 | **training** | Levels in the style of typingstudy, in two tracks with separate progress (switch with *symbols / text* in the bar). **symbols**: 22 levels; each adds a mirrored pair of keys (same finger, one per hand) and moves from isolated drills (`(( ))`, `f(f( j)j)`) to key groups, symbol-wrapped words, and real React/Bash lines. **text**: 28 levels; letters from the home row outward in mirrored pairs, then capitals, quotes, `:` `?` and numbers, drilled with real English words (made-up words until enough letters are known). Every level is open; parts you pass at the pass accuracy (95% by default) get a ✓, and a level is done when all its parts are. |
+| **practice** | Pick the keys you want, also with *symbols / text* tracks. Click keys on the layer map, or type them; shift-click a base key for its capital or shifted mark. Enter starts a lesson in the same parts as a training level, built around your picks. A lone bracket brings its partner, since bracket words need both. Text lessons use every letter with your picks weighted in, so the words stay real. |
 | **hone** | keybr-style, also with *symbols / text* tracks. Picks your weakest key (lowest recent accuracy, then slowest) and builds a lesson around it. A strip of the track's keys and the keyboard are coloured by your recent accuracy. Text Hone covers a–z, plus `;:'",./?` and digits, each switchable with the *+ symbols* and *+ numbers* toggles; capitals aren't tracked per key. |
 | **react / bash** | Full snippets. Press Enter at line ends; indentation is filled in for you. |
 | **custom** | Paste up to 200,000 characters. It is split into pages and your place is saved. |
@@ -49,7 +50,7 @@ Everything is saved in the browser's localStorage, under these keys:
 | `symtype:stats` | Test history (newest 5,000), per-key accuracy/speed/mistypes, and level progress (`level:part` for symbols, `tlevel:part` for text). Symbols and punctuation are measured in every mode; letters and digits only in text training, text hone and custom. |
 | `symtype:settings` | Settings panel values |
 | `symtype:custom` | Your custom text and current page |
-| `symtype:ui` | Last mode, each view's track, and the level and part in each track |
+| `symtype:ui` | Last mode, each view's track, the level and part in each track, and the practice keys picked in each track |
 
 Data stays in the one browser (and origin) it was saved in; clearing site data erases it. **export data** in settings downloads everything as one JSON file; **import data** replaces the stored keys with a file's and reloads. Exports from older versions (stats and settings only) can still be imported.
 
