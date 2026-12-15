@@ -3,14 +3,15 @@ import { DEFAULT_SETTINGS, EMPTY_DATA, getSaveError, subscribeSaveError, usePers
 import type { Track } from './data/levels'
 import { Training } from './views/Training'
 import { Hone } from './views/Hone'
+import { Practice } from './views/Practice'
 import { Snippets } from './views/Snippets'
 import { Custom } from './views/Custom'
 import { Stats } from './views/Stats'
 import { SettingsDialog } from './components/SettingsDialog'
 
-const VIEWS = ['training', 'hone', 'react', 'bash', 'custom'] as const
+const VIEWS = ['training', 'hone', 'practice', 'react', 'bash', 'custom'] as const
 type View = (typeof VIEWS)[number] | 'stats'
-const ICONS: Record<(typeof VIEWS)[number], string> = { training: '⌁', hone: '◎', react: '</>', bash: '$_', custom: '¶' }
+const ICONS: Record<(typeof VIEWS)[number], string> = { training: '⌁', hone: '◎', practice: '✦', react: '</>', bash: '$_', custom: '¶' }
 
 export default function App() {
   const [settings, setSettings] = usePersisted<Settings>('settings', DEFAULT_SETTINGS)
@@ -24,6 +25,8 @@ export default function App() {
     textPart: 0,
     trainingTrack: 'symbols' as Track,
     honeTrack: 'symbols' as Track,
+    practiceTrack: 'symbols' as Track,
+    practiceKeys: { symbols: [], text: [] } as Record<Track, string[]>,
   })
   const [showSettings, setShowSettings] = useState(false)
   const saveError = useSyncExternalStore(subscribeSaveError, getSaveError)
@@ -80,6 +83,17 @@ export default function App() {
             settings={settings}
             setSettings={setSettings}
             data={data}
+            setData={setData}
+          />
+        )}
+        {view === 'practice' && (
+          <Practice
+            key={ui.practiceTrack}
+            track={ui.practiceTrack}
+            setTrack={(t) => setUi((u) => ({ ...u, practiceTrack: t }))}
+            picks={ui.practiceKeys[ui.practiceTrack]}
+            setPicks={(f) => setUi((u) => ({ ...u, practiceKeys: { ...u.practiceKeys, [u.practiceTrack]: f(u.practiceKeys[u.practiceTrack]) } }))}
+            settings={settings}
             setData={setData}
           />
         )}

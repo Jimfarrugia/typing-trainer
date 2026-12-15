@@ -98,6 +98,17 @@ export const LEVELS = build('symbols', PLAN, ['code'], 'code')
 export const TEXT_LEVELS = build('text', TEXT_PLAN, [], 'words')
 export const TRACK_LEVELS: Record<Track, Level[]> = { symbols: LEVELS, text: TEXT_LEVELS }
 
+const PARTNER: Record<string, string> = { '(': ')', ')': '(', '[': ']', ']': '[', '{': '}', '}': '{', '<': '>', '>': '<' }
+
+/** A lesson level made from the picked keys. Text lessons keep every letter so the words are real;
+ *  a lone bracket brings its partner, since every bracket word needs both. */
+export function practiceLevel(track: Track, picks: string[]): Level {
+  const extra = track === 'text' ? LETTERS : picks.flatMap((k) => PARTNER[k] ?? [])
+  const keys = [...new Set([...picks, ...extra])]
+  const parts: PartKind[] = [...(picks.length === 2 ? ['intro' as const] : []), 'keys', 'words', ...(track === 'symbols' ? ['code' as const] : [])]
+  return { track, id: 0, title: 'practice', newKeys: picks, keys, parts }
+}
+
 // Sanity: each plan teaches every tracked character exactly once.
 const teachesOnce = (levels: Level[], chars: string[]) => {
   const taught = levels.flatMap((l) => l.newKeys)

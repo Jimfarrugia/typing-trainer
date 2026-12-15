@@ -2,7 +2,7 @@ import { describe as suite, expect, it } from 'vitest'
 import { IDLE_MS, backspace, newTest, summarize, typeChar } from './engine'
 import { honeProse, keyGroups, levelText } from './generate'
 import { normalize, splitPages } from './text'
-import { LEVELS, TEXT_LEVELS } from '../data/levels'
+import { LEVELS, TEXT_LEVELS, practiceLevel } from '../data/levels'
 import { progressKey } from './store'
 import { ENGLISH } from '../data/words'
 import { BASE_PUNCT, TEXT_TRACKED, TRACKED, charInfo, describe } from '../data/keymap'
@@ -124,5 +124,17 @@ suite('custom text', () => {
     const pages = splitPages(text, 350)
     expect(pages.join(' ')).toBe(text)
     expect(Math.max(...pages.map((p) => p.length))).toBeLessThanOrEqual(455)
+  })
+})
+
+suite('practice', () => {
+  it('builds a non-empty lesson for any single key or pair', () => {
+    for (const track of ['symbols', 'text'] as const) {
+      const keys = (track === 'text' ? TEXT_LEVELS : LEVELS).flatMap((l) => l.newKeys)
+      for (const picks of [...keys.map((k) => [k]), [keys[3], keys[17]]]) {
+        const level = practiceLevel(track, picks)
+        for (const part of level.parts) expect(levelText(level, part, rng(7)).trim(), `${track} ${picks} ${part}`).not.toBe('')
+      }
+    }
   })
 })

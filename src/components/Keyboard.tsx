@@ -5,13 +5,17 @@ interface Props {
   next?: string // character to hint
   heat?: Record<string, number | null> // accuracy per char
   layer?: Layer // fixed layer; default follows the next character
+  picked?: Set<string> // picker mode: keys are buttons; click picks the key's character, shift-click its shifted one
+  onPick?: (ch: string) => void
 }
+
+const shiftOf = (legend: string) => BASE_SHIFT[legend] ?? (/^[a-z]$/.test(legend) ? legend.toUpperCase() : undefined)
 
 // Column stagger (in key units) read off the silakka54 drawing.
 const STAGGER: Record<Hand, number[]> = { L: [0.25, 0.25, 0.12, 0, 0.12, 0.25], R: [0.25, 0.12, 0, 0.12, 0.25, 0.25] }
 const GAP = 1.2 // key units between halves
 
-export function Keyboard({ next, heat, layer }: Props) {
+export function Keyboard({ next, heat, layer, picked, onPick }: Props) {
   const info = next ? charInfo(next) : undefined
   const shown: Layer = layer ?? (info ? info.layer : 'sym')
   const rows = shown === 'sym' ? SYM : BASE
@@ -37,6 +41,8 @@ export function Keyboard({ next, heat, layer }: Props) {
         )
         const accs = own.map((ch) => heat?.[ch]).filter((a): a is number => a != null)
         const bg = heat && accs.length ? heatColor(Math.min(...accs)) : undefined
+        const pickable = onPick && own.includes(legend)
+        const shifted = shown === 'base' ? shiftOf(legend) : undefined
         const cls = [
           'key',
           shown === 'sym' && legend === 'HOLD' && 'holdkey',
@@ -47,14 +53,33 @@ export function Keyboard({ next, heat, layer }: Props) {
           hold.has(id) && 'hold',
           bg && 'heat',
           (legend === 'HOLD' ? 3 : legend.length) > 1 && 'long',
+          pickable && 'pickable',
+          pickable && (picked?.has(legend) || (shifted && picked?.has(shifted))) && 'picked',
         ]
           .filter(Boolean)
           .join(' ')
         const label = legend === 'HOLD' ? (hand === 'L' ? 'Esc' : "'") : legend
-        return (
-          <div key={id} className={cls} style={{ left: `calc(${x} * var(--u))`, top: `calc(${y} * var(--u))`, background: bg }}>
+        const style = { left: `calc(${x} * var(--u))`, top: `calc(${y} * var(--u))`, background: bg }
+        const body = (
+          <>
             {shown === 'base' && BASE_SHIFT[legend] && <small>{BASE_SHIFT[legend]}</small>}
             <span>{label}</span>
+          </>
+        )
+        return pickable ? (
+          <button
+            key={id}
+            className={cls}
+            style={style}
+            aria-pressed={picked?.has(legend)}
+            title={shifted ? `shift-click for ${shifted}` : undefined}
+            onClick={(e) => onPick(e.shiftKey && shifted ? shifted : legend)}
+          >
+            {body}
+          </button>
+        ) : (
+          <div key={id} className={cls} style={style}>
+            {body}
           </div>
         )
       }),
@@ -63,7 +88,7 @@ export function Keyboard({ next, heat, layer }: Props) {
 
   return (
     <div className="keyboard-wrap">
-      <div className="keyboard" aria-hidden>
+      <div className="keyboard" aria-hidden={!onPick}>
         {keys}
       </div>
       <div className="kb-caption">

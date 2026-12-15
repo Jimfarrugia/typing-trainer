@@ -1082,3 +1082,33 @@ dialog.settings {
 .store-error code {
   color: var(--main);
 }
+
+/* ---------- practice picker ---------- */
+
+button.key {
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+}
+
+.key.pickable {
+  cursor: pointer;
+}
+
+.key.pickable:hover {
+  color: var(--text);
+  outline: 1px solid var(--sub);
+  outline-offset: -1px;
+}
+
+.key.picked {
+  background: var(--main);
+  color: var(--bg);
+  font-weight: 700;
+  opacity: 1;
+}
+
+button.chip {
+  border: 0;
+  cursor: pointer;
+}
